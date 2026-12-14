@@ -1,0 +1,132 @@
+import { useEffect, useRef, useState } from 'react';
+import { DeepSiegeView } from './components/DeepSiegeView';
+import { FlashcardRushView } from './components/FlashcardRushView';
+import { ForgeModal } from './components/ForgeModal';
+import { Header, type Tab } from './components/Header';
+import { HomeView } from './components/HomeView';
+import { PreviewView } from './components/PreviewView';
+import { localizeStarterContent } from './data/starterDecks';
+import { playSound, setMuted } from './engine/audio';
+import { applyBattleEvents, applyUpgrade } from './engine/progression';
+import { detectLanguage, messages } from './i18n';
+import { loadStorage, readSavedLanguage, saveStorage } from './storage/persistence';
+import type { BattleEvent } from './types/battle';
+import type { HeroState } from './types/game';
+import type { AccessibilitySettings, AppStorage, Language } from './types/settings';
+
+// プライベートモードなどではlocalStorageへの参照自体が例外になる
+function getStore(): Storage | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+function initialData(): AppStorage {
+  const store = getStore();
+  const language = detectLanguage(window.location.search, readSavedLanguage(store), navigator.language);
+  const data = loadStorage(store, {
+    now: new Date(),
+    language,
+    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  });
+  return localizeStarterContent({ ...data, language }, language);
+}
+
+export default function App() {
+  const [data, setData] = useState(initialData);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [tab, setTab] = useState<Tab>('home');
+  const [deckId, setDeckId] = useState('all');
+  const [autoStart, setAutoStart] = useState(false);
+  const [forgeOpen, setForgeOpen] = useState(false);
+  const { hero, language, accessibility } = data;
+  const t = messages[language];
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    setSaveFailed(!saveStorage(getStore(), data));
+  }, [data, language]);
+
+  setMuted(accessibility.muted);
+
+  const level = useRef(hero.level);
+  useEffect(() => {
+    if (hero.level > level.current) playSound('levelUp');
+    level.current = hero.level;
+  }, [hero.level]);
+
+  const updateHero = (update: (h: HeroState) => HeroState) => setData((d) => ({ ...d, hero: update(d.hero) }));
+  const updateSettings = (patch: Partial<AccessibilitySettings>) =>
+    setData((d) => ({ ...d, accessibility: { ...d.accessibility, ...patch } }));
+  const changeLanguage = (next: Language) =>
+    setData((d) => localizeStarterContent({ ...d, language: next }, next));
+  const onEvents = (events: BattleEvent[]) => {
+    const now = new Date();
+    setData((d) => applyBattleEvents(d, events, now));
+  };
+  const openTab = (next: Tab, start = false) => {
+    setAutoStart(start);
+    setTab(next);
+  };
+  const battleProps = {
+    t,
+    data,
+    deckId,
+    autoStart,
+    onEvents,
+    onForge: () => setForgeOpen(true),
+    onRest: () => openTab('home'),
+  };
+
+  return (
+    <main className={`mx-auto max-w-3xl space-y-4 p-4 ${accessibility.reducedMotion ? 'reduce-motion' : ''}`}>
+      <Header
+        t={t}
+        hero={hero}
+        language={language}
+        muted={accessibility.muted}
+        tab={tab}
+        onTab={(next) => openTab(next)}
+        onLanguage={changeLanguage}
+        onToggleMute={() => updateSettings({ muted: !accessibility.muted })}
+      />
+      {saveFailed && <p role="alert">{t.saveFailed}</p>}
+
+      {tab === 'home' && (
+        <HomeView
+          t={t}
+          data={data}
+          deckId={deckId}
+          onDeck={setDeckId}
+          onStart={(mode) => openTab(mode, true)}
+          onForge={() => setForgeOpen(true)}
+        />
+      )}
+      {tab === 'rush' && (
+        <FlashcardRushView {...battleProps} onStage={(s) => updateHero((h) => ({ ...h, selectedRushStage: s }))} />
+      )}
+      {tab === 'siege' && (
+        <DeepSiegeView
+          {...battleProps}
+          onStage={(s) => updateHero((h) => ({ ...h, selectedSiegeStage: s }))}
+          onUpgrade={(id) => updateHero((h) => applyUpgrade(h, id))}
+          onTimerSpeed={(speed) => updateSettings({ siegeTimerSpeed: speed })}
+        />
+      )}
+      {tab === 'decks' && <PreviewView title={t.tabs.decks} note={t.comingSoon} items={t.decksPreview} />}
+      {tab === 'stats' && <PreviewView title={t.tabs.stats} note={t.comingSoon} items={t.statsPreview} />}
+
+      {forgeOpen && (
+        <ForgeModal
+          t={t}
+          language={language}
+          hero={hero}
+          onChange={updateHero}
+          onClose={() => setForgeOpen(false)}
+        />
+      )}
+    </main>
+  );
+}

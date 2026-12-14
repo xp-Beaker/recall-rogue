@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-slate-950 text-slate-100;
+}
+
+@keyframes lunge-right {
+  40% { transform: translateX(14px); }
+}
+@keyframes lunge-left {
+  40% { transform: translateX(-14px); }
+}
+@keyframes float {
+  to { transform: translateY(-36px); opacity: 0; }
+}
+@keyframes fade {
+  from { opacity: 0; }
+}
+@keyframes pop {
+  from { transform: scale(0.6); opacity: 0; }
+}
+
+.anim-lunge-right { animation: lunge-right 0.25s ease-out; }
+.anim-lunge-left { animation: lunge-left 0.25s ease-out; }
+.anim-float { animation: float 0.9s ease-out forwards; }
+.anim-fade { animation: fade 0.3s ease-out; }
+.anim-pop { animation: pop 0.35s ease-out; }
+
+/* 動き軽減ではフェードだけを残す */
+.reduce-motion :is(.anim-lunge-right, .anim-lunge-left, .anim-float, .anim-pop) {
+  animation: none;
+}

@@ -1,0 +1,79 @@
+import { Languages, Volume2, VolumeX } from 'lucide-react';
+import { getHeroStats } from '../engine/heroStats';
+import { formatNumber } from '../engine/scaling';
+import type { Messages } from '../i18n';
+import { DAILY_SHARD_CAP } from '../storage/persistence';
+import type { HeroState } from '../types/game';
+import type { Language } from '../types/settings';
+import { Button } from './ui';
+
+export const TABS = ['home', 'rush', 'siege', 'decks', 'stats'] as const;
+export type Tab = (typeof TABS)[number];
+
+export function Header({
+  t,
+  hero,
+  language,
+  muted,
+  tab,
+  onTab,
+  onLanguage,
+  onToggleMute,
+}: {
+  t: Messages;
+  hero: HeroState;
+  language: Language;
+  muted: boolean;
+  tab: Tab;
+  onTab: (tab: Tab) => void;
+  onLanguage: (language: Language) => void;
+  onToggleMute: () => void;
+}) {
+  const stats = getHeroStats(hero);
+  return (
+    <header className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold">{t.appName}</h1>
+        <div className="flex items-center gap-1" role="group" aria-label={t.languageSwitch}>
+          <Languages aria-hidden className="size-4" />
+          {(['en', 'ja'] as const).map((code) => (
+            <Button key={code} aria-pressed={language === code} onClick={() => onLanguage(code)} className="uppercase">
+              {code}
+            </Button>
+          ))}
+          <Button onClick={onToggleMute} aria-label={muted ? t.unmute : t.mute} title={muted ? t.unmute : t.mute}>
+            {muted ? <VolumeX aria-hidden className="size-5" /> : <Volume2 aria-hidden className="size-5" />}
+          </Button>
+        </div>
+      </div>
+      <p className="flex flex-wrap gap-x-3 text-sm text-slate-300">
+        <span>
+          {t.level}
+          {hero.level}
+        </span>
+        <span>
+          {t.hp} {formatNumber(stats.maxHp)}
+        </span>
+        <span>
+          {t.atk} {formatNumber(stats.atk)}
+        </span>
+        <span>
+          {t.def} {formatNumber(stats.def)}
+        </span>
+        <span className="text-amber-300">
+          {t.gold} {formatNumber(hero.gold)}
+        </span>
+        <span className="text-sky-300">
+          {t.shards} {hero.insightShards} ({hero.dailyShardsEarned}/{DAILY_SHARD_CAP}・{t.reserveShort} {hero.reserveShards})
+        </span>
+      </p>
+      <nav className="flex flex-wrap gap-1">
+        {TABS.map((id) => (
+          <Button key={id} aria-pressed={tab === id} onClick={() => onTab(id)}>
+            {t.tabs[id]}
+          </Button>
+        ))}
+      </nav>
+    </header>
+  );
+}
