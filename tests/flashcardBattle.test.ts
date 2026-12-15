@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { createRushBattle, rushReducer, type RushAction, type RushState } from '../src/engine/flashcardBattle';
+import {
+  ATTACK_INTERVAL_MS,
+  createRushBattle,
+  IDLE_LIMIT_MS,
+  rushReducer,
+  type RushAction,
+  type RushState,
+} from '../src/engine/flashcardBattle';
 import { buyUpgrade } from '../src/engine/forge';
 import { getHeroStats } from '../src/engine/heroStats';
 import { applyBattleEvents } from '../src/engine/progression';
@@ -80,6 +87,33 @@ describe('flashcard rush', () => {
     expect(s.phase).toBe('victory');
     expect(s.drops).toHaveLength(2);
     expect(s.events.map((e) => e.type)).toEqual(['gold', 'xp', 'chest', 'stageCleared', 'runEnded']);
+  });
+
+  it('stops the hero auto attack after 10s without input, so stage 1 cannot be idled through', () => {
+    let s = start();
+    let lastHeroAttackMs = 0;
+    for (let t = 100; s.phase === 'fighting' && t <= 600_000; t += 100) {
+      s = rushReducer(s, { type: 'tick', dt: 100 });
+      if (s.fx.some((f) => f.kind === 'heroAttack')) lastHeroAttackMs = t;
+    }
+    expect(lastHeroAttackMs).toBeGreaterThan(0);
+    expect(lastHeroAttackMs).toBeLessThan(IDLE_LIMIT_MS);
+    expect(s.phase).toBe('defeat');
+  });
+
+  it('resumes the auto attack after a flip or an answer', () => {
+    const attack: RushAction = { type: 'tick', dt: ATTACK_INTERVAL_MS };
+    let idle = start();
+    while (idle.idleMs < IDLE_LIMIT_MS + ATTACK_INTERVAL_MS) idle = rushReducer(idle, attack);
+    expect(idle.phase).toBe('fighting');
+    expect(idle.fx.some((f) => f.kind === 'heroAttack')).toBe(false);
+
+    const flipped = rushReducer(idle, { type: 'flip' });
+    const answered = rushReducer(flipped, { type: 'grade', grade: 'good' });
+    for (const resumed of [flipped, answered]) {
+      expect(resumed.idleMs).toBe(0);
+      expect(rushReducer(resumed, attack).fx.some((f) => f.kind === 'heroAttack')).toBe(true);
+    }
   });
 
   // PLANの「Stage1～10は獲得Goldを全額強化へ回せば1回で突破できる」を確かめる

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { BURST_SKILLS, HERO_CLASSES } from '../data/classes';
-import { RELICS } from '../data/relics';
+import { RARITY_ICON, RELICS } from '../data/relics';
 import { buyUpgrade, quoteUpgrade, unlockClass, unlockRelic, unlockSkill, type ForgeKind } from '../engine/forge';
 import { formatNumber } from '../engine/scaling';
 import type { Messages } from '../i18n';
@@ -90,7 +90,7 @@ export function ForgeModal({
             {RELICS.filter((r) => r.shardCost !== undefined).map((relic) => (
               <Row
                 key={relic.id}
-                title={`${relic.name[language]} [${t.rarity[relic.rarity]}] ${t.level}${hero.relicLevels[relic.id] ?? 0}`}
+                title={`${relic.name[language]} [${RARITY_ICON[relic.rarity]} ${t.rarity[relic.rarity]}] ${t.level}${hero.relicLevels[relic.id] ?? 0}`}
                 body={relic.description[language]}
               >
                 {unlockButton(false, false, relic.shardCost!, (h) => unlockRelic(h, relic.id))}

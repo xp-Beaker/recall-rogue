@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { playSound } from '../engine/audio';
 import { isCorrectAnswer } from '../engine/answer';
-import { CARD_LOCK_MS, createRushBattle, rushReducer, type RushAction } from '../engine/flashcardBattle';
+import { CARD_LOCK_MS, createRushBattle, IDLE_LIMIT_MS, rushReducer, type RushAction } from '../engine/flashcardBattle';
 import { sortByPriority } from '../engine/fsrs';
 import { getHeroStats } from '../engine/heroStats';
 import { shuffle } from '../engine/rng';
@@ -10,18 +10,21 @@ import type { Messages } from '../i18n';
 import type { BattleEvent } from '../types/battle';
 import type { ReviewGrade, StudyCard } from '../types/card';
 import type { AppStorage } from '../types/settings';
+import { AiHelp } from './AiHelp';
 import { Arena, useBattleFx } from './BattleSprites';
 import { ChestReward } from './ChestReward';
-import { useBattle, useShortcuts } from './hooks';
+import { useBattle, useReadAloud, useShortcuts } from './hooks';
 import { Bar, Button, Modal, StageSelect } from './ui';
 
 const GRADES: ReviewGrade[] = ['again', 'hard', 'good', 'easy'];
+const GRADE_ICONS: Record<ReviewGrade, string> = { again: '↻', hard: '▲', good: '✓', easy: '★' };
 
 interface Props {
   t: Messages;
   data: AppStorage;
   deckId: string;
   autoStart: boolean;
+  suspended: boolean;
   onStage: (stage: number) => void;
   onEvents: (events: BattleEvent[]) => void;
   onForge: () => void;
@@ -70,6 +73,7 @@ function RushBattle({
   onEvents,
   onForge,
   onRest,
+  suspended,
 }: Props & { run: Run; cards: StudyCard[]; onStart: (stage: number) => void }) {
   const { popups, anim, push } = useBattleFx();
   const [state, dispatch] = useBattle(
@@ -88,7 +92,9 @@ function RushBattle({
     },
     (dt): RushAction => ({ type: 'tick', dt }),
     { type: 'togglePause' },
+    suspended,
   );
+  const [wrong, setWrong] = useState('');
   const [hintTurn, setHintTurn] = useState(-1);
   const [input, setInput] = useState({ turn: -1, text: '' });
 
@@ -101,7 +107,20 @@ function RushBattle({
   const locked = state.lockMs > 0;
   const enemy = state.waves[state.wave]!;
   const typed = input.turn === state.turn ? input.text : '';
-  const choose = (choice: string) => dispatch({ type: 'judge', correct: choice === card?.answer });
+  const judge = (given: string, correct: boolean) => {
+    if (locked) return;
+    setWrong(given);
+    dispatch({ type: 'judge', correct });
+  };
+  const choose = (choice: string) => judge(choice, choice === card?.answer);
+  const visible = card && !state.paused && state.phase === 'fighting' ? card : undefined;
+  const read = useReadAloud({
+    question: visible ? [visible.prompt, ...(visible.answerMode === 'multiple-choice' ? choices : [])].join('. ') : '',
+    answer: visible && state.flipped ? visible.answer : '',
+    turn: state.turn,
+    settings: data.accessibility,
+    language: data.language,
+  });
 
   useShortcuts((key) => {
     if (state.phase !== 'fighting') return false;
@@ -109,6 +128,7 @@ function RushBattle({
     else if (state.paused || !card) return false;
     else if (key === ' ') dispatch({ type: 'flip' });
     else if (key === 'h') setHintTurn(state.turn);
+    else if (key === 'r') read();
     else if (key === 'u') dispatch({ type: 'burst' });
     else if (['1', '2', '3', '4'].includes(key)) {
       const index = Number(key) - 1;
@@ -175,12 +195,34 @@ function RushBattle({
         </Button>
       </div>
 
-      {missed && !state.paused && (
-        <p className="rounded border border-amber-700 p-2 text-sm" role="status">
-          ↻ {t.reviewAgain}：{missed.prompt}
-          <br />
-          {t.showHint}：{missed.hint ?? t.noHint}
+      {state.idleMs >= IDLE_LIMIT_MS && !state.paused && state.phase === 'fighting' && (
+        <p className="rounded border-2 border-sky-400 p-2 text-center text-sm" role="status">
+          ⏸ {t.idleNotice}
         </p>
+      )}
+
+      {/* 一時停止中も解説は読める。ただし今の問題と同じカードなら隠す */}
+      {missed && (!state.paused || missed.id !== card?.id) && (
+        <div className="space-y-1 rounded border border-amber-700 p-2 text-sm">
+          <p role="status">
+            ↻ {t.reviewAgain}
+            {t.sep}
+            {missed.prompt}
+            <br />
+            {t.showHint}
+            {t.sep}
+            {missed.hint ?? t.noHint}
+          </p>
+          <AiHelp
+            key={`${state.turn}-${data.language}`}
+            t={t}
+            kind="explain"
+            card={missed}
+            wrong={missed.answerMode === 'self-grade' ? '' : wrong}
+            language={data.language}
+            apiKey={data.apiKey}
+          />
+        </div>
       )}
 
       {state.paused ? (
@@ -199,12 +241,14 @@ function RushBattle({
               (state.flipped ? (
                 <>
                   <p>
-                    {t.answerLabel}：{card.answer}
+                    {t.answerLabel}
+                    {t.sep}
+                    {card.answer}
                   </p>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {GRADES.map((grade, i) => (
                       <Button key={grade} disabled={locked} onClick={() => dispatch({ type: 'grade', grade })}>
-                        [{i + 1}] {t.grades[grade]}
+                        [{i + 1}] {GRADE_ICONS[grade]} {t.grades[grade]}
                       </Button>
                     ))}
                   </div>
@@ -231,7 +275,7 @@ function RushBattle({
                 className="flex gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (typed.trim()) dispatch({ type: 'judge', correct: isCorrectAnswer(typed, card.answer) });
+                  if (typed.trim()) judge(typed, isCorrectAnswer(typed, card.answer));
                 }}
               >
                 <input
@@ -247,7 +291,18 @@ function RushBattle({
               </form>
             )}
 
-            <Button onClick={() => setHintTurn(state.turn)}>{t.showHint} [H]</Button>
+            <div className="flex flex-wrap items-start gap-2">
+              <Button onClick={() => setHintTurn(state.turn)}>{t.showHint} [H]</Button>
+              <Button onClick={read}>{t.readAloud} [R]</Button>
+              <AiHelp
+                key={`${state.turn}-${data.language}`}
+                t={t}
+                kind="hint"
+                card={card}
+                language={data.language}
+                apiKey={data.apiKey}
+              />
+            </div>
           </section>
         )
       )}

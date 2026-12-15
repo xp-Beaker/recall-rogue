@@ -1,4 +1,4 @@
-import { RELICS } from '../data/relics';
+import { RARITY_ICON, RELICS } from '../data/relics';
 import { formatNumber } from '../engine/scaling';
 import type { Messages } from '../i18n';
 import type { Language } from '../types/settings';
@@ -32,7 +32,7 @@ export function ChestReward({
               return (
                 <li key={i} className="rounded border border-amber-700 p-2 text-sm">
                   <p className="font-medium">
-                    ★ {relic.name[language]} [{t.rarity[relic.rarity]}] {t.level}
+                    {RARITY_ICON[relic.rarity]} {relic.name[language]} [{t.rarity[relic.rarity]}] {t.level}
                     {relicLevels[id]}
                   </p>
                   <p className="text-slate-400">{relic.description[language]}</p>

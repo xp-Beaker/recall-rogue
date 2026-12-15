@@ -284,7 +284,7 @@ export function createStarterContent(language: Language, now: Date): { decks: De
 }
 
 // 言語切替時にビルトイン教材の文章だけを差し替え、FSRSの学習状態は残す。
-// Phase3でビルトインの編集を許す場合は、編集済みカードを対象から外す
+// ユーザーが編集したカードは対象外
 export function localizeStarterContent<T extends { decks: Deck[]; cards: StudyCard[] }>(
   data: T,
   language: Language,
@@ -300,7 +300,7 @@ export function localizeStarterContent<T extends { decks: Deck[]; cards: StudyCa
         : deck;
     }),
     cards: data.cards.map((card) => {
-      const source = cards.get(card.id);
+      const source = card.edited ? undefined : cards.get(card.id);
       return source ? { ...card, ...source.text[language] } : card;
     }),
   };

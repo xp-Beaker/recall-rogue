@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { speak, stopSpeaking } from '../engine/tts';
 import type { BattleEvent, BattleFx } from '../types/battle';
+import type { AccessibilitySettings, Language } from '../types/settings';
 
 interface BattleLike {
   events: BattleEvent[];
@@ -14,6 +16,7 @@ export function useBattle<S extends BattleLike, A>(
   onStep: (next: S) => void,
   tick: (dt: number) => A,
   togglePause: A,
+  suspended: boolean, // 戦闘の上に別の画面を開いている間はtrue
 ): [S, (action: A) => void] {
   const [state, setState] = useState(init);
   const ref = useRef(state);
@@ -54,7 +57,43 @@ export function useBattle<S extends BattleLike, A>(
     return () => document.removeEventListener('visibilitychange', onHide);
   }, [dispatch]);
 
+  // 別の画面の裏で戦闘が進まないようにする
+  useEffect(() => {
+    if (suspended && !ref.current.paused) dispatch(pauseRef.current);
+  }, [suspended, dispatch]);
+
   return [state, dispatch];
+}
+
+// 問題と解答の自動読み上げ。戻り値は今見えている内容を読み直す関数
+export function useReadAloud({
+  question,
+  answer,
+  turn,
+  settings,
+  language,
+}: {
+  question: string; // 空のときは読み上げを止める
+  answer: string; // 解答を表示するまで空
+  turn: number;
+  settings: AccessibilitySettings;
+  language: Language;
+}): () => void {
+  const latest = useRef({ settings, language });
+  latest.current = { settings, language };
+  const say = (text: string) => speak(text, latest.current.language, latest.current.settings.ttsRate);
+  const auto = settings.ttsEnabled;
+
+  useEffect(() => {
+    if (!question) stopSpeaking();
+    else if (auto) say(question);
+  }, [question, turn, auto]);
+  useEffect(() => {
+    if (answer && auto) say(answer);
+  }, [answer, auto]);
+  useEffect(() => stopSpeaking, []);
+
+  return () => say([question, answer].filter(Boolean).join('. '));
 }
 
 // handlerがtrueを返したキーは、ブラウザの既定動作を止める

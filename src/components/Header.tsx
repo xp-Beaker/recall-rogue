@@ -1,4 +1,4 @@
-import { Languages, Volume2, VolumeX } from 'lucide-react';
+import { Accessibility, Languages, Volume2, VolumeX } from 'lucide-react';
 import { getHeroStats } from '../engine/heroStats';
 import { formatNumber } from '../engine/scaling';
 import type { Messages } from '../i18n';
@@ -19,6 +19,7 @@ export function Header({
   onTab,
   onLanguage,
   onToggleMute,
+  onAccessibility,
 }: {
   t: Messages;
   hero: HeroState;
@@ -28,6 +29,7 @@ export function Header({
   onTab: (tab: Tab) => void;
   onLanguage: (language: Language) => void;
   onToggleMute: () => void;
+  onAccessibility: () => void;
 }) {
   const stats = getHeroStats(hero);
   return (
@@ -41,6 +43,9 @@ export function Header({
               {code}
             </Button>
           ))}
+          <Button onClick={onAccessibility} aria-label={t.a11y.title} title={t.a11y.title}>
+            <Accessibility aria-hidden className="size-5" />
+          </Button>
           <Button onClick={onToggleMute} aria-label={muted ? t.unmute : t.mute} title={muted ? t.unmute : t.mute}>
             {muted ? <VolumeX aria-hidden className="size-5" /> : <Volume2 aria-hidden className="size-5" />}
           </Button>

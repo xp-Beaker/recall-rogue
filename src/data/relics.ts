@@ -1,4 +1,13 @@
-import type { Relic } from '../types/game';
+import type { Relic, RelicRarity } from '../types/game';
+
+// 色が見分けにくくてもレア度が分かるように、形でも区別する
+export const RARITY_ICON: Record<RelicRarity, string> = {
+  common: '●',
+  rare: '◆',
+  epic: '▲',
+  legend: '★',
+  mythic: '✦',
+};
 
 export const RELICS: readonly Relic[] = [
   {

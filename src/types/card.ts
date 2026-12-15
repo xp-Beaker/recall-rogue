@@ -31,7 +31,14 @@ export interface StudyCard {
   tags: string[];
   fsrs: FSRSData;
   createdAt: string;
+  edited?: boolean; // ビルトイン教材を編集した印（言語切替で上書きしない）
 }
+
+// 作成・編集・取り込み・AI生成で共通の、学習状態を持たないカード内容
+export type CardDraft = Pick<
+  StudyCard,
+  'cardType' | 'answerMode' | 'prompt' | 'answer' | 'choices' | 'hint' | 'explanation' | 'difficultyTier' | 'tags'
+>;
 
 export interface Deck {
   id: string;

@@ -1,5 +1,7 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
+export const FIELD = 'rounded border border-slate-600 bg-slate-900 px-2 py-1';
+
 export function Button({
   primary,
   className = '',
@@ -16,7 +18,17 @@ export function Button({
   );
 }
 
-export function Modal({ title, onClose, children }: { title: string; onClose?: () => void; children: ReactNode }) {
+export function Modal({
+  title,
+  onClose,
+  drawer,
+  children,
+}: {
+  title: string;
+  onClose?: () => void;
+  drawer?: boolean; // 右端に寄せて表示する
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -36,9 +48,13 @@ export function Modal({ title, onClose, children }: { title: string; onClose?: (
       }}
       // Escの連打はonCancelを無視して閉じるので、閉じられない画面は開き直す
       onClose={() => {
-        if (!onClose && ref.current?.isConnected) ref.current.showModal();
+        if (!ref.current?.isConnected) return;
+        if (onClose) onClose();
+        else ref.current.showModal();
       }}
-      className="m-auto max-h-[90vh] w-[min(36rem,94vw)] overflow-y-auto rounded-lg border border-slate-600 bg-slate-900 p-4 text-slate-100 backdrop:bg-black/70"
+      className={`overflow-y-auto border border-slate-600 bg-slate-900 p-4 text-slate-100 backdrop:bg-black/70 ${
+        drawer ? 'my-0 mr-0 ml-auto h-full max-h-full w-[min(24rem,94vw)]' : 'm-auto max-h-[90vh] w-[min(36rem,94vw)] rounded-lg'
+      }`}
     >
       <h2 className="mb-3 text-xl font-bold">{title}</h2>
       {children}

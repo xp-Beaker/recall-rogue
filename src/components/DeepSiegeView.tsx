@@ -18,11 +18,13 @@ import type { Messages } from '../i18n';
 import type { BattleEvent } from '../types/battle';
 import type { ReviewGrade, StudyCard } from '../types/card';
 import type { AppStorage } from '../types/settings';
+import { AiHelp } from './AiHelp';
 import { Arena, useBattleFx } from './BattleSprites';
 import { ChestReward } from './ChestReward';
-import { useBattle, useShortcuts } from './hooks';
+import { useBattle, useReadAloud, useShortcuts } from './hooks';
 import { Button, Modal, StageSelect } from './ui';
 
+const GRADE_ICONS = { solved: '✓', partial: '◐', again: '↻' };
 const GRADES: { key: 'solved' | 'partial' | 'again'; grade: ReviewGrade }[] = [
   { key: 'solved', grade: 'good' },
   { key: 'partial', grade: 'hard' },
@@ -34,6 +36,7 @@ interface Props {
   data: AppStorage;
   deckId: string;
   autoStart: boolean;
+  suspended: boolean;
   onStage: (stage: number) => void;
   onEvents: (events: BattleEvent[]) => void;
   onUpgrade: (id: UpgradeId) => void;
@@ -95,6 +98,7 @@ function SiegeBattle({
   onUpgrade,
   onForge,
   onRest,
+  suspended,
 }: Props & { run: Run; cards: StudyCard[]; onStart: (stage: number) => void }) {
   const { popups, anim, push } = useBattleFx();
   const speed = data.accessibility.siegeTimerSpeed;
@@ -115,7 +119,9 @@ function SiegeBattle({
     },
     (dt): SiegeAction => ({ type: 'tick', dt }),
     { type: 'togglePause' },
+    suspended,
   );
+  const [wrong, setWrong] = useState('');
   useEffect(() => dispatch({ type: 'setTimerSpeed', speed }), [dispatch, speed]);
 
   const [hintTurn, setHintTurn] = useState(-1);
@@ -133,11 +139,21 @@ function SiegeBattle({
   const over = isSiegeOver(state.phase);
   const typed = input.turn === state.turn ? input.text : '';
 
-  const judge = (correct: boolean) => {
+  const judge = (given: string, correct: boolean) => {
     if (locked || !card) return;
+    setWrong(given);
     setMissed(correct ? null : card.id);
     dispatch({ type: 'judge', correct });
   };
+
+  const visible = card && !state.paused && !over ? card : undefined;
+  const read = useReadAloud({
+    question: visible ? [visible.prompt, ...(visible.answerMode === 'multiple-choice' ? choices : [])].join('. ') : '',
+    answer: visible && state.revealed ? [visible.answer, visible.explanation].filter(Boolean).join('. ') : '',
+    turn: state.turn,
+    settings: data.accessibility,
+    language: data.language,
+  });
 
   useShortcuts((key) => {
     if (over) return false;
@@ -145,13 +161,14 @@ function SiegeBattle({
     else if (state.paused || !card) return false;
     else if (key === ' ') dispatch({ type: 'reveal' });
     else if (key === 'h') setHintTurn(state.turn);
+    else if (key === 'r') read();
     else if (['1', '2', '3', '4'].includes(key)) {
       const index = Number(key) - 1;
       if (card.answerMode === 'self-grade') {
         const option = GRADES[index];
         if (option) dispatch({ type: 'grade', grade: option.grade });
       } else if (card.answerMode === 'multiple-choice' && choices[index] !== undefined) {
-        judge(choices[index] === card.answer);
+        judge(choices[index], choices[index] === card.answer);
       }
     } else return false;
     return true;
@@ -209,10 +226,27 @@ function SiegeBattle({
         </div>
       )}
 
-      {missedCard && !state.paused && !over && (
-        <p className="rounded border border-amber-700 p-2 text-sm" role="status">
-          ↻ {t.reviewAgain}：{missedCard.hint ?? t.noHint}
-        </p>
+      {missedCard && (!state.paused || missedCard.id !== card?.id) && !over && (
+        <div className="space-y-1 rounded border border-amber-700 p-2 text-sm">
+          <p role="status">
+            ↻ {t.reviewAgain}
+            {t.sep}
+            {missedCard.prompt}
+            <br />
+            {t.showHint}
+            {t.sep}
+            {missedCard.hint ?? t.noHint}
+          </p>
+          <AiHelp
+            key={`${state.turn}-${data.language}`}
+            t={t}
+            kind="explain"
+            card={missedCard}
+            wrong={wrong}
+            language={data.language}
+            apiKey={data.apiKey}
+          />
+        </div>
       )}
 
       {state.paused && <p className="rounded-lg border border-slate-700 p-6 text-center">{t.paused}</p>}
@@ -241,17 +275,21 @@ function SiegeBattle({
               (state.revealed ? (
                 <>
                   <p>
-                    {t.answerLabel}：{card.answer}
+                    {t.answerLabel}
+                    {t.sep}
+                    {card.answer}
                   </p>
                   {card.explanation && (
                     <p className="text-sm text-slate-300">
-                      {t.explanation}：{card.explanation}
+                      {t.explanation}
+                      {t.sep}
+                      {card.explanation}
                     </p>
                   )}
                   <div className="grid gap-2 sm:grid-cols-3">
                     {GRADES.map(({ key, grade }, i) => (
                       <Button key={key} disabled={locked} onClick={() => dispatch({ type: 'grade', grade })}>
-                        [{i + 1}] {t.siegeGrades[key]}
+                        [{i + 1}] {GRADE_ICONS[key]} {t.siegeGrades[key]}
                       </Button>
                     ))}
                   </div>
@@ -266,7 +304,7 @@ function SiegeBattle({
             {card.answerMode === 'multiple-choice' && (
               <div className="grid gap-2 sm:grid-cols-2">
                 {choices.map((choice, i) => (
-                  <Button key={choice} disabled={locked} onClick={() => judge(choice === card.answer)}>
+                  <Button key={choice} disabled={locked} onClick={() => judge(choice, choice === card.answer)}>
                     [{i + 1}] {choice}
                   </Button>
                 ))}
@@ -278,7 +316,7 @@ function SiegeBattle({
                 className="flex gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (typed.trim()) judge(isCorrectAnswer(typed, card.answer));
+                  if (typed.trim()) judge(typed, isCorrectAnswer(typed, card.answer));
                 }}
               >
                 <input
@@ -293,7 +331,18 @@ function SiegeBattle({
               </form>
             )}
 
-            <Button onClick={() => setHintTurn(state.turn)}>{t.showHint} [H]</Button>
+            <div className="flex flex-wrap items-start gap-2">
+              <Button onClick={() => setHintTurn(state.turn)}>{t.showHint} [H]</Button>
+              <Button onClick={read}>{t.readAloud} [R]</Button>
+              <AiHelp
+                key={`${state.turn}-${data.language}`}
+                t={t}
+                kind="hint"
+                card={card}
+                language={data.language}
+                apiKey={data.apiKey}
+              />
+            </div>
           </section>
         )
       }
@@ -308,9 +357,21 @@ function SiegeBattle({
             <div className="my-2 rounded border border-slate-700 p-2 text-sm">
               <p>{card.prompt}</p>
               <p>
-                {t.answerLabel}：{card.answer}
+                {t.answerLabel}
+                {t.sep}
+                {card.answer}
               </p>
               {card.explanation && <p className="text-slate-400">{card.explanation}</p>}
+              {state.phase === 'defeat' && (
+                <AiHelp
+                  t={t}
+                  kind="explain"
+                  card={card}
+                  wrong={card.answerMode === 'self-grade' ? '' : wrong}
+                  language={data.language}
+                  apiKey={data.apiKey}
+                />
+              )}
             </div>
           )}
           {state.phase !== 'defeat' && (

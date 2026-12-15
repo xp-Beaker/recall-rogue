@@ -157,7 +157,7 @@ function Fighter({ name, hp, maxHp, hpLabel, color, popups, anim, animClass, chi
         <Bar value={hp} max={maxHp} label={`${name} ${hpLabel}`} color={color} />
       </div>
       <p>
-        {hpLabel} {formatNumber(Math.ceil(hp))}/{formatNumber(maxHp)}
+        ♥ {hpLabel} {formatNumber(Math.ceil(hp))}/{formatNumber(maxHp)}
       </p>
       {footer}
     </div>

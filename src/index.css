@@ -30,7 +30,57 @@ body {
 .anim-fade { animation: fade 0.3s ease-out; }
 .anim-pop { animation: pop 0.35s ease-out; }
 
+/* 読みやすいフォント。外部フォントは読み込まず、端末にある書体を使う */
+:root[data-font='readable'] body {
+  font-family: 'Atkinson Hyperlegible', Verdana, Tahoma, 'BIZ UDPGothic', 'UD Digi Kyokasho N-R', sans-serif;
+  letter-spacing: 0.03em;
+  line-height: 1.7;
+}
+
+/* 高コントラスト（文字と背景の比を7:1以上にする）。Tailwindの色変数を差し替える */
+:root[data-contrast='high'] {
+  --color-slate-950: #000000;
+  --color-slate-900: #000000;
+  --color-slate-800: #262626;
+  --color-slate-700: #bfbfbf;
+  --color-slate-600: #ffffff;
+  --color-slate-500: #8c8c8c;
+  --color-slate-400: #e6e6e6;
+  --color-slate-300: #f2f2f2;
+  --color-slate-100: #ffffff;
+  --color-indigo-950: #00004d;
+  --color-indigo-600: #00008b;
+  --color-indigo-400: #a5b4ff;
+  --color-red-950: #330000;
+  --color-red-400: #ff9e9e;
+  --color-amber-700: #ffd24d;
+  --color-amber-300: #ffe066;
+  --color-sky-300: #9be7ff;
+  --color-emerald-300: #8dffc4;
+  --color-fuchsia-600: #ff8cff;
+  --color-fuchsia-300: #ffb8ff;
+}
+/* 選択中のボタンは黄色地に黒字にする（21:1に近い） */
+:root[data-contrast='high'] button[aria-pressed='true'] {
+  background: #ffff00;
+  color: #000000;
+  border-color: #ffff00;
+}
+/* 無効なボタンは薄くせず、破線で区別する */
+:root[data-contrast='high'] button:disabled {
+  opacity: 1;
+  border-style: dashed;
+  color: #bfbfbf;
+}
+:root[data-contrast='high'] :focus-visible {
+  outline: 3px solid #ffff00;
+  outline-offset: 2px;
+}
+
 /* 動き軽減ではフェードだけを残す */
+.reduce-motion .animate-pulse {
+  animation: none;
+}
 .reduce-motion :is(.anim-lunge-right, .anim-lunge-left, .anim-float, .anim-pop) {
   animation: none;
 }

@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
+import { AccessibilityDrawer } from './components/AccessibilityDrawer';
+import { DecksView } from './components/DecksView';
 import { DeepSiegeView } from './components/DeepSiegeView';
 import { FlashcardRushView } from './components/FlashcardRushView';
 import { ForgeModal } from './components/ForgeModal';
 import { Header, type Tab } from './components/Header';
 import { HomeView } from './components/HomeView';
-import { PreviewView } from './components/PreviewView';
+import { StatsView } from './components/StatsView';
+import { WellbeingBanner } from './components/WellbeingBanner';
 import { localizeStarterContent } from './data/starterDecks';
 import { playSound, setMuted } from './engine/audio';
 import { applyBattleEvents, applyUpgrade } from './engine/progression';
@@ -41,8 +44,16 @@ export default function App() {
   const [deckId, setDeckId] = useState('all');
   const [autoStart, setAutoStart] = useState(false);
   const [forgeOpen, setForgeOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const { hero, language, accessibility } = data;
   const t = messages[language];
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.contrast = accessibility.highContrast ? 'high' : '';
+    root.dataset.font = accessibility.dyslexiaFont ? 'readable' : '';
+    root.style.fontSize = `${accessibility.fontScale * 100}%`;
+  }, [accessibility.highContrast, accessibility.dyslexiaFont, accessibility.fontScale]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -70,10 +81,18 @@ export default function App() {
     setAutoStart(start);
     setTab(next);
   };
+  // 復元したデータに切り替える。APIキーはこの端末のものを残す
+  const restore = (next: AppStorage) => {
+    level.current = next.hero.level;
+    setDeckId('all');
+    setData((d) => localizeStarterContent({ ...next, apiKey: d.apiKey }, next.language));
+  };
   const battleProps = {
     t,
     data,
-    deckId,
+    // 削除したデッキが選ばれたままにならないようにする
+    deckId: data.decks.some((d) => d.id === deckId) ? deckId : 'all',
+    suspended: drawerOpen,
     autoStart,
     onEvents,
     onForge: () => setForgeOpen(true),
@@ -91,6 +110,7 @@ export default function App() {
         onTab={(next) => openTab(next)}
         onLanguage={changeLanguage}
         onToggleMute={() => updateSettings({ muted: !accessibility.muted })}
+        onAccessibility={() => setDrawerOpen(true)}
       />
       {saveFailed && <p role="alert">{t.saveFailed}</p>}
 
@@ -98,7 +118,7 @@ export default function App() {
         <HomeView
           t={t}
           data={data}
-          deckId={deckId}
+          deckId={battleProps.deckId}
           onDeck={setDeckId}
           onStart={(mode) => openTab(mode, true)}
           onForge={() => setForgeOpen(true)}
@@ -115,8 +135,19 @@ export default function App() {
           onTimerSpeed={(speed) => updateSettings({ siegeTimerSpeed: speed })}
         />
       )}
-      {tab === 'decks' && <PreviewView title={t.tabs.decks} note={t.comingSoon} items={t.decksPreview} />}
-      {tab === 'stats' && <PreviewView title={t.tabs.stats} note={t.comingSoon} items={t.statsPreview} />}
+      {tab === 'decks' && <DecksView t={t} data={data} onData={setData} onRestore={restore} />}
+      {tab === 'stats' && <StatsView t={t} data={data} />}
+
+      <WellbeingBanner t={t} />
+      {drawerOpen && (
+        <AccessibilityDrawer
+          t={t}
+          language={language}
+          settings={accessibility}
+          onChange={updateSettings}
+          onClose={() => setDrawerOpen(false)}
+        />
+      )}
 
       {forgeOpen && (
         <ForgeModal
