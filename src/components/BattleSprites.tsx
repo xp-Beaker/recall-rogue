@@ -7,22 +7,23 @@ import { Bar } from './ui';
 const svg = 'h-20 w-20 sm:h-24 sm:w-24 [@media(min-height:800px)]:h-32 [@media(min-height:800px)]:w-32';
 
 export function HeroSprite({ classId }: { classId: string }) {
-  const color = classId === 'knight' ? '#94a3b8' : classId === 'alchemist' ? '#10b981' : '#6366f1';
+  const color = classId === 'knight' ? '#a8a29e' : classId === 'alchemist' ? '#5f9e6e' : '#3f8f98';
   return (
     <svg viewBox="0 0 100 100" className={svg} aria-hidden>
       <path d="M30 88 L38 48 H62 L70 88 Z" fill={color} />
       <circle cx="50" cy="34" r="16" fill="#fcd9b6" />
       <path d="M32 30 Q50 2 68 30 Z" fill={color} />
-      <circle cx="45" cy="36" r="2.5" fill="#0f172a" />
-      <circle cx="56" cy="36" r="2.5" fill="#0f172a" />
-      <path d="M72 70 L92 30" stroke="#e2e8f0" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="45" cy="36" r="2.5" fill="#121110" />
+      <circle cx="56" cy="36" r="2.5" fill="#121110" />
+      <path d="M72 70 L92 30" stroke="#e7e5e4" strokeWidth="5" strokeLinecap="round" />
       <path d="M68 62 L82 70" stroke="#f59e0b" strokeWidth="5" strokeLinecap="round" />
     </svg>
   );
 }
 
 export type EnemyShape = 'slime' | 'bat' | 'boss' | 'gate';
-const HUES = [280, 20, 200, 130, 340, 50, 240, 0, 170, 300];
+// 紫・青紫（230～310度）は使わない
+const HUES = [20, 200, 130, 340, 50, 170, 0, 90, 215, 70];
 
 export function EnemySprite({ shape, stage }: { shape: EnemyShape; stage: number }) {
   const hue = HUES[(stage - 1) % HUES.length]!;
@@ -39,14 +40,14 @@ export function EnemySprite({ shape, stage }: { shape: EnemyShape; stage: number
       )}
       {shape === 'gate' && (
         <>
-          <path d="M18 92 V35 Q50 2 82 35 V92 Z" fill={['#b45309', '#94a3b8', '#eab308'][(stage - 1) % 3]} />
-          <path d="M50 20 V92" stroke="#0f172a" strokeWidth="3" />
+          <path d="M18 92 V35 Q50 2 82 35 V92 Z" fill={['#b45309', '#a8a29e', '#d9a21b'][(stage - 1) % 3]} />
+          <path d="M50 20 V92" stroke="#121110" strokeWidth="3" />
         </>
       )}
       <circle cx="40" cy="58" r="6" fill="#fff" />
       <circle cx="62" cy="58" r="6" fill="#fff" />
-      <circle cx="41" cy="59" r="3" fill="#0f172a" />
-      <circle cx="61" cy="59" r="3" fill="#0f172a" />
+      <circle cx="41" cy="59" r="3" fill="#121110" />
+      <circle cx="61" cy="59" r="3" fill="#121110" />
     </svg>
   );
 }
@@ -56,8 +57,8 @@ export function ChestSprite() {
     <svg viewBox="0 0 100 80" className="anim-pop mx-auto h-20 w-24" aria-hidden>
       <path d="M10 35 Q50 0 90 35 Z" fill="#b45309" />
       <rect x="10" y="35" width="80" height="40" rx="4" fill="#92400e" />
-      <rect x="10" y="35" width="80" height="7" fill="#fbbf24" />
-      <rect x="42" y="34" width="16" height="20" rx="3" fill="#fbbf24" />
+      <rect x="10" y="35" width="80" height="7" fill="#f2c14e" />
+      <rect x="42" y="34" width="16" height="20" rx="3" fill="#f2c14e" />
     </svg>
   );
 }
@@ -86,14 +87,14 @@ export function useBattleFx() {
       }
       let popup: Omit<Popup, 'id'>;
       if (fx.kind === 'enemyAttack') {
-        popup = { side: 'hero', text: `-${formatNumber(fx.amount)}`, tone: 'text-red-400', big: false };
+        popup = { side: 'hero', text: `-${formatNumber(fx.amount)}`, tone: 'text-danger', big: false };
         setAnim((a) => ({ ...a, enemy: a.enemy + 1 }));
       } else if (!('crit' in fx)) {
         const shield = fx.kind === 'shield';
         popup = {
           side: 'hero',
           text: `${shield ? '◆' : '+'}${formatNumber(fx.amount)}`,
-          tone: shield ? 'text-sky-300' : 'text-emerald-300',
+          tone: shield ? 'text-shard' : 'text-ok',
           big: fx.kind === 'revive',
         };
       } else {
@@ -101,7 +102,7 @@ export function useBattleFx() {
         popup = {
           side: 'enemy',
           text: `${formatNumber(fx.amount)}${fx.crit ? '!' : ''}`,
-          tone: fx.crit ? 'text-amber-300' : special ? 'text-fuchsia-300' : 'text-white',
+          tone: fx.crit ? 'text-gold' : special ? 'text-accent-text' : 'text-fg',
           big: special || fx.crit,
         };
         setAnim((a) => ({ ...a, hero: a.hero + 1 }));
@@ -137,8 +138,8 @@ interface FighterProps {
 
 function Fighter({ name, hp, maxHp, hpLabel, color, popups, anim, animClass, children, footer }: FighterProps) {
   return (
-    <div className="relative flex min-w-0 flex-1 flex-col items-center gap-1 text-center text-sm">
-      <p className="font-semibold">{name}</p>
+    <div className="relative flex min-w-0 flex-1 flex-col items-center gap-1 text-center tabular-nums">
+      <p className="max-w-full font-bold">{name}</p>
       <div key={anim} className={anim > 0 ? animClass : ''}>
         {children}
       </div>
@@ -146,7 +147,7 @@ function Fighter({ name, hp, maxHp, hpLabel, color, popups, anim, animClass, chi
         {popups.map((p) => (
           <span
             key={p.id}
-            className={`anim-float absolute font-bold ${p.tone} ${p.big ? 'text-2xl' : 'text-lg'}`}
+            className={`anim-float absolute font-bold tabular-nums ${p.tone} ${p.big ? 'text-2xl' : 'text-lg'}`}
             style={{ left: `${30 + ((p.id * 17) % 40)}%` }}
           >
             {p.text}
@@ -178,11 +179,11 @@ export function Arena({
   hpLabel: string;
 }) {
   return (
-    <div className="flex items-start gap-4 rounded-lg border border-slate-700 bg-slate-900 p-2">
+    <div className="flex items-start gap-4 rounded-lg border border-line bg-surface p-2">
       <Fighter
         {...hero}
         hpLabel={hpLabel}
-        color="bg-emerald-500"
+        color="bg-ok"
         popups={popups.filter((p) => p.side === 'hero')}
         anim={anim.hero}
         animClass="anim-lunge-right"
@@ -192,7 +193,7 @@ export function Arena({
       <Fighter
         {...enemy}
         hpLabel={hpLabel}
-        color="bg-red-500"
+        color="bg-danger"
         popups={popups.filter((p) => p.side === 'enemy')}
         anim={anim.enemy}
         animClass="anim-lunge-left"

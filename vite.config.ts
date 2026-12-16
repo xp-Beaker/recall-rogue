@@ -13,9 +13,9 @@ export default defineConfig({
       manifest: {
         name: 'RecallRogue',
         short_name: 'RecallRogue',
-        description: 'Study because you want to play, not because a streak threatens you.',
-        theme_color: '#020617',
-        background_color: '#020617',
+        description: 'Study because you want to play. Missing a day costs nothing.',
+        theme_color: '#121110',
+        background_color: '#121110',
         display: 'standalone',
         icons: [{ src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },

@@ -56,8 +56,8 @@ export function AIGeneratorModal({
 
   return (
     <Modal title={t.ai.title} onClose={onClose}>
-      <div className="space-y-3 text-sm">
-        <section className="space-y-1">
+      <div className="space-y-4">
+        <section className="space-y-2">
           {apiKey ? (
             <p className="flex flex-wrap items-center gap-2">
               ✓ {t.ai.keySaved}
@@ -73,7 +73,7 @@ export function AIGeneratorModal({
                 setKeyInput('');
               }}
             >
-              <label className="flex-1">
+              <label className="min-w-0 flex-1 basis-40">
                 {t.ai.apiKey}
                 <input
                   type="password"
@@ -83,12 +83,10 @@ export function AIGeneratorModal({
                   onChange={(e) => setKeyInput(e.target.value)}
                 />
               </label>
-              <button type="submit" className="rounded border border-slate-600 px-3 py-1.5">
-                {t.ai.saveKey}
-              </button>
+              <Button type="submit">{t.ai.saveKey}</Button>
             </form>
           )}
-          <p className="text-xs text-slate-400">{t.ai.keyNote}</p>
+          <p className="text-sm text-fg-muted">{t.ai.keyNote}</p>
         </section>
 
         {apiKey ? (
@@ -106,9 +104,9 @@ export function AIGeneratorModal({
             </Button>
           </section>
         ) : (
-          <section className="space-y-2 rounded border border-fuchsia-600 p-3">
-            <h3 className="font-semibold">✦ {t.ai.demoTitle}</h3>
-            <p className="text-slate-400">{t.ai.demoNote}</p>
+          <section className="space-y-2 rounded border border-shard p-3">
+            <h3 className="font-bold">✦ {t.ai.demoTitle}</h3>
+            <p className="text-fg-muted">{t.ai.demoNote}</p>
             <label className="block">
               {t.ai.sample}{' '}
               <select className={FIELD} value={topic} onChange={(e) => setTopic(e.target.value as DemoTopic)}>
@@ -119,7 +117,7 @@ export function AIGeneratorModal({
                 ))}
               </select>
             </label>
-            <pre className="max-h-40 overflow-auto rounded bg-slate-800 p-2 text-xs whitespace-pre-wrap">
+            <pre className="max-h-40 overflow-auto rounded bg-surface-raised p-2 text-sm whitespace-pre-wrap">
               {DEMO_CONTENT[topic][language].notes}
             </pre>
             <Button primary disabled={loading} onClick={() => run(() => demoGenerate(topic, language))}>
@@ -130,9 +128,9 @@ export function AIGeneratorModal({
 
         <div aria-live="polite">
           {loading && <p className="animate-pulse">✦ {t.ai.loading}</p>}
-          {error && <p className="text-red-400">⚠ {t.ai.errors[error]}</p>}
+          {error && <p className="text-danger">⚠ {t.ai.errors[error]}</p>}
           {added !== null && (
-            <p className="text-emerald-300">
+            <p className="text-ok tabular-nums">
               ✓ {t.ai.added}
               {t.sep}
               {added}
@@ -142,23 +140,23 @@ export function AIGeneratorModal({
 
         {drafts.length > 0 && (
           <section className="space-y-2">
-            <h3 className="font-semibold">{t.ai.preview}</h3>
-            <ul className="max-h-[40vh] space-y-1 overflow-y-auto pr-1">
+            <h3 className="font-bold">{t.ai.preview}</h3>
+            <ul className="max-h-[40vh] divide-y divide-line overflow-y-auto pr-1">
               {drafts.map((draft, i) => (
-                <li key={i} className="rounded border border-slate-700 p-2">
-                  <label className="flex items-start gap-2">
+                <li key={i}>
+                  <label className="flex min-h-[44px] items-start gap-3 py-2">
                     <input
                       type="checkbox"
-                      className="mt-1"
+                      className="mt-1 size-5 shrink-0"
                       checked={selected[i] ?? false}
                       onChange={(e) => setSelected(selected.map((v, j) => (j === i ? e.target.checked : v)))}
                     />
-                    <span>
-                      <span className="mr-1 rounded border border-slate-600 px-1 text-xs">
+                    <span className="min-w-0">
+                      <span className="mr-2 inline-block rounded border border-line-strong px-2 text-sm">
                         {draft.cardType === 'problem' ? t.decks.problem : t.decks.flashcard}
                       </span>
                       {draft.prompt}
-                      <span className="block text-slate-400">
+                      <span className="block text-fg-muted">
                         {t.answerLabel}
                         {t.sep}
                         {draft.answer}
@@ -172,7 +170,7 @@ export function AIGeneratorModal({
         )}
 
         {/* 生成プレビューだけがスクロールし、操作フッターは常に見える */}
-        <div className="sticky bottom-0 -mx-4 -mb-4 space-y-2 border-t border-slate-700 bg-slate-900 p-3">
+        <div className="sticky bottom-0 -mx-4 -mb-4 space-y-2 border-t border-line bg-surface p-4">
           {drafts.length > 0 && <TargetDeckSelect t={t} decks={data.decks} target={target} onChange={setTarget} />}
           <div className="flex flex-wrap gap-2">
             {drafts.length > 0 && (

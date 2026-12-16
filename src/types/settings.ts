@@ -8,7 +8,10 @@ export interface LocalizedText {
   ja: string;
 }
 
+export type Theme = 'dark' | 'light';
+
 export interface AccessibilitySettings {
+  theme: Theme; // 高コントラストがオンの間は高コントラストが優先される
   highContrast: boolean;
   reducedMotion: boolean;
   dyslexiaFont: boolean;

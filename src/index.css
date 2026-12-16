@@ -1,11 +1,130 @@
 @import 'tailwindcss';
 
-:root {
+/*
+ * 配色は役割名のトークンで持つ。題材は書庫・魔導書・鍛冶場。
+ * data-theme=dark|light が色の組を選び、data-contrast=high はテーマと独立して最優先で上書きする。
+ * 背景に載る文字色は対で決めてあり、組ごとのコントラスト比は tests/contrast.test.ts で検査する。
+ *   --bg / --surface / --surface-raised : 背景の3段（明度差で分ける）
+ *   --fg / --fg-muted                   : 文字
+ *   --line                              : 区切り・カードの枠（装飾）
+ *   --line-strong                       : 押せる部品の枠（3:1以上）
+ *   --accent + --accent-fg              : 次にやる操作1つの塗りと、その上の文字
+ *   --accent-text                       : 地の上に置く強調色の文字・枠・フォーカス
+ *   --gold / --shard                    : 通貨（Gold・Insight Shards）
+ *   --danger / --ok                     : 敵HP・被ダメージ／味方HP・回復
+ */
+
+/* ダーク（既定）: 夜の書斎・黒曜石。暖色のニュートラルに鍛冶場の琥珀 */
+:root,
+:root[data-theme='dark'] {
   color-scheme: dark;
+  --bg: #121110;
+  --surface: #1c1917;
+  --surface-raised: #292524;
+  --line: #44403c;
+  --line-strong: #78716c;
+  --fg: #f5f0e8;
+  --fg-muted: #b3aaa0;
+  --accent: #ea8c2e;
+  --accent-fg: #121110;
+  --accent-text: #f0a04b;
+  --gold: #f2c14e;
+  --shard: #6fd0d4;
+  --danger: #f2766b;
+  --ok: #7dc98a;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* ライト: 羊皮紙・図書館 */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f6f2ea;
+  --surface: #ffffff;
+  --surface-raised: #ebe4d6;
+  --line: #d6ccb8;
+  --line-strong: #7d725f;
+  --fg: #1c1917;
+  --fg-muted: #57534e;
+  --accent: #b45309;
+  --accent-fg: #ffffff;
+  --accent-text: #92400e;
+  --gold: #7a5200;
+  --shard: #0f6b72;
+  --danger: #b3261e;
+  --ok: #1f6b35;
+}
+
+/* 高コントラスト: テーマに関わらず黒地に白（文字と背景の比を7:1以上にする）。必ずテーマの後ろに書く */
+:root[data-contrast='high'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #000000;
+  --surface-raised: #1a1a1a;
+  --line: #ffffff;
+  --line-strong: #ffffff;
+  --fg: #ffffff;
+  --fg-muted: #e6e6e6;
+  --accent: #ffd24d;
+  --accent-fg: #000000;
+  --accent-text: #ffd24d;
+  --gold: #ffe066;
+  --shard: #9be7ff;
+  --danger: #ff9e9e;
+  --ok: #8dffc4;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-text: var(--accent-text);
+  --color-gold: var(--gold);
+  --color-shard: var(--shard);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --ease-quint: cubic-bezier(0.23, 1, 0.32, 1);
+  --font-sans: system-ui, 'Hiragino Sans', 'BIZ UDPGothic', 'Yu Gothic UI', 'Noto Sans JP', sans-serif;
+  /* 本文16px・行間1.6。14pxは注記とショートカットだけ */
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.6;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6;
+}
+
+html {
+  accent-color: var(--accent-text);
+}
+
+html[lang='ja'] {
+  letter-spacing: 0.02em;
 }
 
 body {
-  @apply bg-slate-950 text-slate-100;
+  @apply bg-bg text-fg;
+  font-size: 1rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+button,
+select,
+input,
+textarea {
+  transition-property: background-color, border-color, color, opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: var(--ease);
 }
 
 @keyframes lunge-right {
@@ -24,11 +143,11 @@ body {
   from { transform: scale(0.6); opacity: 0; }
 }
 
-.anim-lunge-right { animation: lunge-right 0.25s ease-out; }
-.anim-lunge-left { animation: lunge-left 0.25s ease-out; }
-.anim-float { animation: float 0.9s ease-out forwards; }
-.anim-fade { animation: fade 0.3s ease-out; }
-.anim-pop { animation: pop 0.35s ease-out; }
+.anim-lunge-right { animation: lunge-right 0.25s var(--ease); }
+.anim-lunge-left { animation: lunge-left 0.25s var(--ease); }
+.anim-float { animation: float 0.9s var(--ease) forwards; }
+.anim-fade { animation: fade 0.3s linear; }
+.anim-pop { animation: pop 0.25s var(--ease); }
 
 /* 読みやすいフォント。外部フォントは読み込まず、端末にある書体を使う */
 :root[data-font='readable'] body {
@@ -37,52 +156,11 @@ body {
   line-height: 1.7;
 }
 
-/* 高コントラスト（文字と背景の比を7:1以上にする）。Tailwindの色変数を差し替える */
-:root[data-contrast='high'] {
-  --color-slate-950: #000000;
-  --color-slate-900: #000000;
-  --color-slate-800: #262626;
-  --color-slate-700: #bfbfbf;
-  --color-slate-600: #ffffff;
-  --color-slate-500: #8c8c8c;
-  --color-slate-400: #e6e6e6;
-  --color-slate-300: #f2f2f2;
-  --color-slate-100: #ffffff;
-  --color-indigo-950: #00004d;
-  --color-indigo-600: #00008b;
-  --color-indigo-400: #a5b4ff;
-  --color-red-950: #330000;
-  --color-red-400: #ff9e9e;
-  --color-amber-700: #ffd24d;
-  --color-amber-300: #ffe066;
-  --color-sky-300: #9be7ff;
-  --color-emerald-300: #8dffc4;
-  --color-fuchsia-600: #ff8cff;
-  --color-fuchsia-300: #ffb8ff;
-}
-/* 選択中のボタン・黄色背景ボタンは黒字にする（21:1に近い） */
-:root[data-contrast='high'] button[aria-pressed='true'],
-:root[data-contrast='high'] .bg-amber-700 {
-  background: #ffff00;
-  color: #000000;
-  border-color: #ffff00;
-  font-weight: 700;
-}
-/* 子要素（span等）の色指定に負けないよう、中の文字も黒に揃える */
-:root[data-contrast='high'] button[aria-pressed='true'] *,
-:root[data-contrast='high'] .bg-amber-700 * {
-  color: #000000;
-  font-weight: 700;
-}
-/* 無効なボタンは薄くせず、破線で区別する */
+/* 高コントラストでは無効なボタンを薄くせず、破線で区別する */
 :root[data-contrast='high'] button:disabled {
   opacity: 1;
   border-style: dashed;
-  color: #bfbfbf;
-}
-:root[data-contrast='high'] :focus-visible {
-  outline: 3px solid #ffff00;
-  outline-offset: 2px;
+  color: var(--fg-muted);
 }
 
 /* 動き軽減ではフェードだけを残す */
@@ -91,4 +169,10 @@ body {
 }
 .reduce-motion :is(.anim-lunge-right, .anim-lunge-left, .anim-float, .anim-pop) {
   animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  :is(.anim-lunge-right, .anim-lunge-left, .anim-float, .anim-pop) {
+    animation: none;
+  }
 }

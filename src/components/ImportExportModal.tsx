@@ -78,19 +78,19 @@ export function ImportExportModal({
 
   return (
     <Modal title={t.io.title} onClose={onClose}>
-      <div className="space-y-4 text-sm">
+      <div className="space-y-4">
         {notice && (
-          <p className={notice.error ? 'text-red-400' : 'text-emerald-300'} role="status">
+          <p className={notice.error ? 'text-danger' : 'text-ok'} role="status">
             {notice.error ? '⚠' : '✓'} {notice.text}
           </p>
         )}
 
         <section className="space-y-2">
-          <h3 className="font-semibold">{t.io.csvTitle}</h3>
-          <p className="text-slate-400">{t.io.csvHelp}</p>
+          <h3 className="font-bold">{t.io.csvTitle}</h3>
+          <p className="text-fg-muted">{t.io.csvHelp}</p>
           <label className="block">
             {t.io.file}{' '}
-            <input type="file" accept=".csv,.tsv,.txt" onChange={(e) => readFile(e, setText)} />
+            <input type="file" accept=".csv,.tsv,.txt" className="max-w-full" onChange={(e) => readFile(e, setText)} />
           </label>
           <textarea
             className={`${FIELD} w-full font-mono`}
@@ -102,7 +102,7 @@ export function ImportExportModal({
           />
           {result && (
             <>
-              <p>
+              <p className="tabular-nums">
                 {t.io.found}
                 {t.sep}
                 {result.cards.length} ・ {t.io.skipped}
@@ -111,21 +111,21 @@ export function ImportExportModal({
                 {t.sep}
                 {t.io.delimiters[DELIMITER_NAMES[result.delimiter] ?? 'other']}
               </p>
-              <div className="max-h-48 overflow-auto rounded border border-slate-700">
+              <div className="max-h-48 overflow-auto rounded border border-line">
                 <table className="w-full text-left">
                   <thead>
                     <tr>
-                      <th className="p-1">{t.editor.prompt}</th>
-                      <th className="p-1">{t.editor.answer}</th>
-                      <th className="p-1">{t.editor.cardType}</th>
+                      <th className="p-2">{t.editor.prompt}</th>
+                      <th className="p-2">{t.editor.answer}</th>
+                      <th className="p-2">{t.editor.cardType}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {result.cards.slice(0, PREVIEW_ROWS).map((card, i) => (
-                      <tr key={i} className="border-t border-slate-700 align-top">
-                        <td className="p-1">{card.prompt}</td>
-                        <td className="p-1">{card.answer}</td>
-                        <td className="p-1">{card.cardType === 'problem' ? t.decks.problem : t.decks.flashcard}</td>
+                      <tr key={i} className="border-t border-line align-top">
+                        <td className="p-2">{card.prompt}</td>
+                        <td className="p-2">{card.answer}</td>
+                        <td className="p-2">{card.cardType === 'problem' ? t.decks.problem : t.decks.flashcard}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -139,12 +139,12 @@ export function ImportExportModal({
           )}
         </section>
 
-        <section className="space-y-2 border-t border-slate-700 pt-3">
-          <h3 className="font-semibold">{t.io.jsonTitle}</h3>
+        <section className="space-y-2 border-t border-line pt-4">
+          <h3 className="font-bold">{t.io.jsonTitle}</h3>
           <Button onClick={download}>{t.io.export}</Button>
           <label className="block">
             {t.io.restore}{' '}
-            <input type="file" accept=".json,application/json" onChange={(e) => readFile(e, restore)} />
+            <input type="file" accept=".json,application/json" className="max-w-full" onChange={(e) => readFile(e, restore)} />
           </label>
         </section>
 

@@ -107,6 +107,7 @@ export interface LoadOptions {
 
 export function createDefaultAccessibility(reducedMotion = false): AccessibilitySettings {
   return {
+    theme: 'dark',
     highContrast: false,
     reducedMotion,
     dyslexiaFont: false,

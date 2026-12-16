@@ -54,17 +54,17 @@ export function AiHelp({
       {!status.text && (
         <Button disabled={status.loading} onClick={ask}>
           {status.loading ? t.ai.loading : kind === 'hint' ? t.ai.hint : t.ai.explain}
-          {!apiKey && <span className="ml-1 rounded border px-1 text-xs">{t.ai.demoBadge}</span>}
+          {!apiKey && <span className="rounded border px-2 text-sm">{t.ai.demoBadge}</span>}
         </Button>
       )}
       <div aria-live="polite">
         {status.text && (
-          <p className="rounded border border-fuchsia-600 p-2 text-sm whitespace-pre-wrap">
-            ✦ {!apiKey && `[${t.ai.demoBadge}] `}
+          <p className="rounded border border-shard p-3 whitespace-pre-wrap">
+            ✦ {!apiKey && (language === 'ja' ? `［${t.ai.demoBadge}］` : `[${t.ai.demoBadge}] `)}
             {status.text}
           </p>
         )}
-        {status.error && <p className="text-sm text-red-400">⚠ {t.ai.errors[status.error]}</p>}
+        {status.error && <p className="text-danger">⚠ {t.ai.errors[status.error]}</p>}
       </div>
     </div>
   );

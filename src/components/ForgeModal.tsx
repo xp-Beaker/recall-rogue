@@ -10,12 +10,12 @@ import { Button, Modal } from './ui';
 
 function Row({ title, body, children }: { title: string; body: string; children: ReactNode }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-700 p-2">
-      <div>
-        <p className="font-medium">{title}</p>
-        <p className="text-sm text-slate-400">{body}</p>
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+      <div className="min-w-0 flex-1 basis-40">
+        <p className="font-bold">{title}</p>
+        <p className="text-fg-muted">{body}</p>
       </div>
-      <div className="flex gap-1">{children}</div>
+      <div className="flex flex-wrap gap-2">{children}</div>
     </li>
   );
 }
@@ -53,10 +53,16 @@ export function ForgeModal({
 
   return (
     <Modal title={t.forge} onClose={onClose}>
-      <p className="mb-2 text-sm">
-        {t.gold} {formatNumber(hero.gold)} ・ {t.shards} {hero.insightShards}
+      <p className="mb-3 tabular-nums">
+        <span className="text-gold">
+          {t.gold} {formatNumber(hero.gold)}
+        </span>{' '}
+        ・{' '}
+        <span className="text-shard">
+          {t.shards} {hero.insightShards}
+        </span>
       </p>
-      <div className="mb-3 flex gap-1">
+      <div className="mb-3 flex flex-wrap gap-2">
         <Button aria-pressed={tab === 'gold'} onClick={() => setTab('gold')}>
           {t.forgeGoldTab}
         </Button>
@@ -66,7 +72,7 @@ export function ForgeModal({
       </div>
 
       {tab === 'gold' ? (
-        <ul className="space-y-2">
+        <ul className="divide-y divide-line">
           {gold.map(({ kind, name, effect, tier }) => (
             <Row key={kind} title={language === 'ja' ? `${name}（${t.tier} ${tier}）` : `${name} (${t.tier} ${tier})`} body={effect}>
               {([1, 10, 'max'] as const).map((amount) => {
@@ -76,11 +82,11 @@ export function ForgeModal({
                 return (
                   <Button key={amount} disabled={quote.count === 0} onClick={() => onChange((h) => buyUpgrade(h, kind, amount))}>
                     <span className="block">{amount === 'max' ? t.max : `+${amount}`}</span>
-                    <span className="block text-xs">
+                    <span className="block text-sm tabular-nums">
                       {quote.count > 0 ? (
                         `+${quote.count} / ${formatNumber(quote.cost)}G`
                       ) : Number.isFinite(nextCost) ? (
-                        <span className="text-slate-500">{formatNumber(nextCost)} G</span>
+                        <span>{formatNumber(nextCost)} G</span>
                       ) : (
                         '—'
                       )}
@@ -92,9 +98,9 @@ export function ForgeModal({
           ))}
         </ul>
       ) : (
-        <div className="space-y-3">
-          <h3 className="font-semibold">{t.relics}</h3>
-          <ul className="space-y-2">
+        <div className="space-y-4">
+          <h3 className="font-bold">{t.relics}</h3>
+          <ul className="divide-y divide-line">
             {RELICS.filter((r) => r.shardCost !== undefined).map((relic) => (
               <Row
                 key={relic.id}
@@ -105,8 +111,8 @@ export function ForgeModal({
               </Row>
             ))}
           </ul>
-          <h3 className="font-semibold">{t.classes}</h3>
-          <ul className="space-y-2">
+          <h3 className="font-bold">{t.classes}</h3>
+          <ul className="divide-y divide-line">
             {HERO_CLASSES.map((c) => (
               <Row key={c.id} title={t.classNames[c.id]} body={t.classEffects[c.id]}>
                 {unlockButton(
@@ -118,8 +124,8 @@ export function ForgeModal({
               </Row>
             ))}
           </ul>
-          <h3 className="font-semibold">{t.skills}</h3>
-          <ul className="space-y-2">
+          <h3 className="font-bold">{t.skills}</h3>
+          <ul className="divide-y divide-line">
             {BURST_SKILLS.map((s) => (
               <Row key={s.id} title={t.skillNames[s.id]} body={t.skillEffects[s.id]}>
                 {unlockButton(

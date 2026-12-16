@@ -63,8 +63,8 @@ export function CardEditorModal({
 
   return (
     <Modal title={card ? t.editor.editTitle : t.editor.newTitle} onClose={onClose}>
-      <form className="space-y-3 text-sm" onSubmit={submit}>
-        <div className="flex flex-wrap gap-3">
+      <form className="space-y-4" onSubmit={submit}>
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
           <label>
             {t.editor.cardType}{' '}
             <select className={FIELD} value={cardType} onChange={(e) => setCardType(e.target.value as CardType)}>
@@ -96,12 +96,13 @@ export function CardEditorModal({
 
         {area('prompt', t.editor.prompt)}
         {answerMode === 'multiple-choice' ? (
-          <fieldset className="space-y-1">
-            <legend>{t.editor.correctHint}</legend>
+          <fieldset className="space-y-2">
+            <legend className="mb-2">{t.editor.correctHint}</legend>
             {choices.map((choice, i) => (
-              <div key={i} className="flex items-center gap-2">
+              <div key={i} className="flex items-center gap-3">
                 <input
                   type="radio"
+                  className="size-5 shrink-0"
                   name="correct"
                   aria-label={`${t.editor.answer} ${i + 1}`}
                   checked={correct === i}
@@ -127,14 +128,14 @@ export function CardEditorModal({
         </label>
 
         {error && (
-          <p className="text-red-400" role="alert">
+          <p className="text-danger" role="alert">
             ⚠ {t.editor.errors[error]}
           </p>
         )}
-        <div className="flex gap-2">
-          <button type="submit" className="rounded border border-indigo-400 bg-indigo-600 px-3 py-1.5 font-semibold">
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" primary>
             {t.editor.save}
-          </button>
+          </Button>
           <Button onClick={onClose}>{t.editor.cancel}</Button>
         </div>
       </form>

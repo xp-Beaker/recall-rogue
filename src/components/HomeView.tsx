@@ -2,7 +2,7 @@ import { summarizeRetention } from '../engine/fsrs';
 import type { Messages } from '../i18n';
 import { DAILY_SHARD_CAP } from '../storage/persistence';
 import type { AppStorage } from '../types/settings';
-import { Bar, Button } from './ui';
+import { Bar, Button, FIELD } from './ui';
 
 export function HomeView({
   t,
@@ -28,23 +28,25 @@ export function HomeView({
     { id: 'rush', title: t.rushTitle, body: t.rushDescription, label: t.dueFlashcards, list: flashcards, empty: t.noFlashcards },
     { id: 'siege', title: t.siegeTitle, body: t.siegeDescription, label: t.dueProblems, list: problems, empty: t.noProblems },
   ] as const;
+  const summaries = modes.map((mode) => summarizeRetention(mode.list, now));
+
+  // 次にやることは1つだけ目立たせる。復習待ちが多い方、同数なら既定のFlashcard Rush（カードが無ければもう一方）
+  const [rush, siege] = summaries;
+  const siegeFirst = modes[0].list.length === 0 ? modes[1].list.length > 0 : siege!.dueCount > rush!.dueCount;
+  const primaryId = siegeFirst ? 'siege' : 'rush';
 
   return (
     <div className="space-y-4">
-      <p className="text-slate-400">{t.tagline}</p>
-      <div className="space-y-1">
-        <p className="text-sm">
+      <p className="max-w-[35em] text-fg-muted">{t.tagline}</p>
+      <div className="space-y-2">
+        <p className="tabular-nums">
           {t.todayShards} {hero.dailyShardsEarned}/{DAILY_SHARD_CAP} ・ {t.reserveShards} {hero.reserveShards}
         </p>
-        <Bar value={hero.dailyShardsEarned} max={DAILY_SHARD_CAP} label={t.todayShards} color="bg-sky-400" />
+        <Bar value={hero.dailyShardsEarned} max={DAILY_SHARD_CAP} label={t.todayShards} color="bg-shard" />
       </div>
       <label className="flex flex-wrap items-center gap-2">
         {t.deck}
-        <select
-          value={deckId}
-          onChange={(e) => onDeck(e.target.value)}
-          className="rounded border border-slate-600 bg-slate-900 px-2 py-1"
-        >
+        <select value={deckId} onChange={(e) => onDeck(e.target.value)} className={`${FIELD} min-w-0 max-w-full`}>
           <option value="all">{t.allDecks}</option>
           {data.decks.map((d) => (
             <option key={d.id} value={d.id}>
@@ -53,20 +55,26 @@ export function HomeView({
           ))}
         </select>
       </label>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {modes.map((mode) => {
-          const summary = summarizeRetention(mode.list, now);
+      <div className="grid items-stretch gap-4 sm:grid-cols-2">
+        {modes.map((mode, i) => {
+          const summary = summaries[i]!;
           return (
-            <section key={mode.id} className="flex flex-col justify-between gap-2 rounded-lg border border-slate-700 p-4">
+            <section key={mode.id} className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
               <div className="space-y-2">
                 <h2 className="text-lg font-bold">{mode.title}</h2>
-                <p className="text-sm text-slate-400">{mode.body}</p>
-                <p className="text-sm">
+                <p className="text-fg-muted">{mode.body}</p>
+                <p className="tabular-nums">
                   {mode.label} {summary.dueCount} ・ {t.newCards} {summary.newCount}
                 </p>
-                {mode.list.length === 0 && <p className="text-sm text-amber-300">{mode.empty}</p>}
+                {mode.list.length === 0 && <p className="text-fg-muted">{mode.empty}</p>}
               </div>
-              <Button primary className="mt-auto self-start" disabled={mode.list.length === 0} onClick={() => onStart(mode.id)}>
+              <Button
+                primary={mode.id === primaryId}
+                className="mt-auto self-start"
+                aria-label={`${mode.title} ${t.start}`}
+                disabled={mode.list.length === 0}
+                onClick={() => onStart(mode.id)}
+              >
                 {t.start}
               </Button>
             </section>

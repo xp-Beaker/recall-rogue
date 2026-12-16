@@ -14,7 +14,7 @@ import { AiHelp } from './AiHelp';
 import { Arena, useBattleFx } from './BattleSprites';
 import { ChestReward } from './ChestReward';
 import { useBattle, useReadAloud, useShortcuts } from './hooks';
-import { Bar, Button, Modal, StageSelect } from './ui';
+import { Bar, Button, FIELD, Modal, StageSelect } from './ui';
 
 const GRADES: ReviewGrade[] = ['again', 'hard', 'good', 'easy'];
 const GRADE_ICONS: Record<ReviewGrade, string> = { again: '↻', hard: '▲', good: '✓', easy: '★' };
@@ -58,7 +58,7 @@ export function FlashcardRushView(props: Props) {
           </Button>
         )}
       </div>
-      {cards.length === 0 && <p className="text-amber-300">{t.noFlashcards}</p>}
+      {cards.length === 0 && <p className="text-fg-muted">{t.noFlashcards}</p>}
       {run && <RushBattle key={run.id} {...props} run={run} cards={cards} onStart={start} />}
     </div>
   );
@@ -140,12 +140,14 @@ function RushBattle({
 
   return (
     <>
-      <ol className="flex gap-1 text-center text-xs" aria-label={t.wave}>
+      <ol className="flex gap-2 text-center text-sm tabular-nums" aria-label={t.wave}>
         {state.waves.map((w, i) => (
           <li
             key={w.id}
             aria-current={i === state.wave ? 'step' : undefined}
-            className={`flex-1 rounded border p-1 ${i === state.wave ? 'border-indigo-400 bg-indigo-950' : 'border-slate-700'}`}
+            className={`min-w-0 flex-1 rounded border p-2 ${
+              i === state.wave ? 'border-accent-text bg-surface-raised font-bold' : 'border-line text-fg-muted'
+            }`}
           >
             {state.enemyHp[i]! <= 0 ? '✓ ' : ''}
             {w.role === 'boss' ? t.boss : `${t.wave} ${i + 1}`}
@@ -163,7 +165,7 @@ function RushBattle({
           maxHp: state.stats.maxHp,
           classId: data.hero.activeClassId,
           footer: state.shield > 0 && (
-            <p className="text-sky-300">
+            <p className="text-shard">
               ◆ {t.shield} {formatNumber(state.shield)}
             </p>
           ),
@@ -177,12 +179,12 @@ function RushBattle({
         }}
       />
 
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <div className="min-w-40 flex-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-40 flex-1 space-y-1 tabular-nums">
           <p>
             {t.burst} {state.charge}% ・ {t.combo} +{Math.round(state.combo * 100)}%
           </p>
-          <Bar value={state.charge} max={100} label={t.burst} color="bg-fuchsia-500" />
+          <Bar value={state.charge} max={100} label={t.burst} color="bg-accent" />
         </div>
         <Button disabled={state.charge < 100 || state.paused} onClick={() => dispatch({ type: 'burst' })}>
           {t.skillNames[state.stats.skill.id]} [U]
@@ -196,14 +198,14 @@ function RushBattle({
       </div>
 
       {state.idleMs >= IDLE_LIMIT_MS && !state.paused && state.phase === 'fighting' && (
-        <p className="rounded border-2 border-sky-400 p-2 text-center text-sm" role="status">
+        <p className="rounded border-2 border-shard p-3 text-center" role="status">
           ⏸ {t.idleNotice}
         </p>
       )}
 
       {/* 一時停止中も解説は読める。ただし今の問題と同じカードなら隠す */}
       {missed && (!state.paused || missed.id !== card?.id) && (
-        <div className="space-y-1 rounded border border-amber-700 p-2 text-sm">
+        <div className="space-y-2 rounded border border-gold p-3">
           <p role="status">
             ↻ {t.reviewAgain}
             {t.sep}
@@ -226,16 +228,16 @@ function RushBattle({
       )}
 
       {state.paused ? (
-        <p className="rounded-lg border border-slate-700 p-6 text-center">{t.paused}</p>
+        <p className="rounded-lg border border-line p-6 text-center">{t.paused}</p>
       ) : (
         card && (
           <section
             key={state.turn}
-            className="anim-fade space-y-3 rounded-lg border border-slate-600 p-4"
+            className="anim-fade space-y-3 rounded-lg border border-line-strong bg-surface p-4"
             style={{ animationDuration: `${CARD_LOCK_MS}ms` }}
           >
-            <p className="text-lg font-semibold">{card.prompt}</p>
-            {hintTurn === state.turn && <p className="text-sm text-amber-300">{card.hint ?? t.noHint}</p>}
+            <p className="text-lg font-bold">{card.prompt}</p>
+            {hintTurn === state.turn && <p className="text-gold">{card.hint ?? t.noHint}</p>}
 
             {card.answerMode === 'self-grade' &&
               (state.flipped ? (
@@ -252,7 +254,7 @@ function RushBattle({
                       </Button>
                     ))}
                   </div>
-                  <p className="text-xs text-slate-400">{t.selfGradeNote}</p>
+                  <p className="text-sm text-fg-muted">{t.selfGradeNote}</p>
                 </>
               ) : (
                 <Button primary disabled={locked} onClick={() => dispatch({ type: 'flip' })}>
@@ -283,11 +285,11 @@ function RushBattle({
                   aria-label={t.yourAnswer}
                   value={typed}
                   onChange={(e) => setInput({ turn: state.turn, text: e.target.value })}
-                  className="min-w-0 flex-1 rounded border border-slate-600 bg-slate-900 px-2"
+                  className={`${FIELD} min-w-0 flex-1`}
                 />
-                <button type="submit" disabled={locked} className="rounded border border-indigo-400 bg-indigo-600 px-3 py-1.5">
+                <Button type="submit" primary disabled={locked}>
                   {t.submit}
-                </button>
+                </Button>
               </form>
             )}
 
@@ -306,11 +308,11 @@ function RushBattle({
           </section>
         )
       )}
-      <p className="text-xs text-slate-400">{t.shortcutsRush}</p>
+      <p className="text-sm text-fg-muted">{t.shortcutsRush}</p>
 
       {state.phase !== 'fighting' && (
         <Modal title={state.phase === 'victory' ? t.victory : t.defeat}>
-          {state.phase === 'defeat' && <p className="text-center text-sm">{t.defeatBody}</p>}
+          {state.phase === 'defeat' && <p className="text-center">{t.defeatBody}</p>}
           <ChestReward
             t={t}
             language={data.language}

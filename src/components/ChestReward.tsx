@@ -19,23 +19,23 @@ export function ChestReward({
 }) {
   return (
     <div className="space-y-2 text-center">
-      <p>
+      <p className="tabular-nums text-gold">
         {t.goldGained} +{formatNumber(gold)}
       </p>
       {drops.length > 0 && (
         <>
-          <p className="font-semibold">{t.chest}</p>
+          <p className="font-bold">{t.chest}</p>
           <ChestSprite />
-          <ul className="space-y-1">
+          <ul className="space-y-2">
             {drops.map((id, i) => {
               const relic = RELICS.find((r) => r.id === id)!;
               return (
-                <li key={i} className="rounded border border-amber-700 p-2 text-sm">
-                  <p className="font-medium">
+                <li key={i} className="rounded border border-gold p-3">
+                  <p className="font-bold">
                     {RARITY_ICON[relic.rarity]} {relic.name[language]} [{t.rarity[relic.rarity]}] {t.level}
                     {relicLevels[id]}
                   </p>
-                  <p className="text-slate-400">{relic.description[language]}</p>
+                  <p className="text-fg-muted">{relic.description[language]}</p>
                 </li>
               );
             })}

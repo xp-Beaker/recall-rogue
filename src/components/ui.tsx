@@ -1,7 +1,9 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
-export const FIELD = 'rounded border border-slate-600 bg-slate-900 px-2 py-1';
+export const FIELD =
+  'min-h-[44px] rounded border border-line-strong bg-surface px-3 py-2 text-fg placeholder:text-fg-muted';
 
+// 次にやる操作は primary（--accent塗り）を画面に1つだけ置く。選択中（aria-pressed）は --fg で反転する
 export function Button({
   primary,
   className = '',
@@ -10,8 +12,10 @@ export function Button({
   return (
     <button
       type="button"
-      className={`rounded border px-3 py-1.5 disabled:opacity-40 aria-pressed:bg-indigo-600 ${
-        primary ? 'border-indigo-400 bg-indigo-600 font-semibold' : 'border-slate-600 hover:bg-slate-800'
+      className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded border px-4 py-2 text-center leading-tight disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:font-bold aria-pressed:text-bg ${
+        primary
+          ? 'border-accent bg-accent font-bold text-accent-fg enabled:hover:brightness-110 enabled:active:brightness-95'
+          : 'border-line-strong text-fg [&:enabled:not([aria-pressed=true])]:hover:bg-surface-raised [&:enabled:not([aria-pressed=true])]:active:bg-line'
       } ${className}`}
       {...props}
     />
@@ -52,18 +56,20 @@ export function Modal({
         if (onClose) onClose();
         else ref.current.showModal();
       }}
-      className={`overflow-y-auto border border-slate-600 bg-slate-900 px-4 pb-4 text-slate-100 backdrop:bg-black/70 ${
-        drawer ? 'my-0 mr-0 ml-auto h-full max-h-full w-[min(24rem,94vw)]' : 'm-auto max-h-[90vh] w-[min(36rem,94vw)] rounded-lg'
+      className={`overflow-x-hidden overflow-y-auto border border-line-strong bg-surface px-4 pb-4 text-fg backdrop:bg-black/70 ${
+        drawer
+          ? 'my-0 mr-0 ml-auto h-full max-h-full w-[min(24rem,100vw)]'
+          : 'm-auto max-h-[90vh] w-[min(36rem,calc(100vw-2rem))] rounded-lg'
       }`}
     >
-      <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-2 border-b border-slate-700 bg-slate-900 pt-4 pb-2">
-        <h2 className="text-xl font-bold">{title}</h2>
+      <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-2 border-b border-line bg-surface pt-4 pb-2">
+        <h2 className="min-w-0 text-xl font-bold">{title}</h2>
         {onClose && (
           <button
             type="button"
             aria-label="×"
             onClick={onClose}
-            className="rounded border border-slate-600 px-2.5 py-0.5 text-xl leading-none hover:bg-slate-800"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded border border-line-strong text-2xl leading-none hover:bg-surface-raised"
           >
             ×
           </button>
@@ -78,7 +84,7 @@ export function Bar({ value, max, label, color }: { value: number; max: number; 
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return (
     <div role="meter" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={Math.round(max)}>
-      <div className="h-2.5 overflow-hidden rounded bg-slate-800">
+      <div className="h-3 overflow-hidden rounded bg-surface-raised">
         <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -99,11 +105,7 @@ export function StageSelect({
   return (
     <label className="flex items-center gap-2">
       {label}
-      <select
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="rounded border border-slate-600 bg-slate-900 px-2 py-1"
-      >
+      <select value={value} onChange={(e) => onChange(Number(e.target.value))} className={`${FIELD} tabular-nums`}>
         {Array.from({ length: max }, (_, i) => (
           <option key={i + 1} value={i + 1}>
             {i + 1}

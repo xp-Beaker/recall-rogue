@@ -229,6 +229,7 @@ function readAccessibility(v: unknown): AccessibilitySettings {
   for (const key of ['highContrast', 'reducedMotion', 'dyslexiaFont', 'ttsEnabled', 'muted'] as const) {
     if (typeof v[key] === 'boolean') result[key] = v[key];
   }
+  if (v.theme === 'light') result.theme = 'light';
   if (v.fontScale === 1.15 || v.fontScale === 1.3) result.fontScale = v.fontScale;
   if (isNumber(v.ttsRate)) result.ttsRate = Math.min(1.4, Math.max(0.8, v.ttsRate));
   if (v.siegeTimerSpeed === 0.5) result.siegeTimerSpeed = 0.5;

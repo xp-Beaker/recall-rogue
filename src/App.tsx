@@ -50,10 +50,16 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.contrast = accessibility.highContrast ? 'high' : '';
-    root.dataset.font = accessibility.dyslexiaFont ? 'readable' : '';
+    // テーマ（dark|light）と高コントラストは別の属性で持ち、高コントラストが常に優先される
+    root.dataset.theme = accessibility.theme;
+    if (accessibility.highContrast) root.dataset.contrast = 'high';
+    else delete root.dataset.contrast;
+    if (accessibility.dyslexiaFont) root.dataset.font = 'readable';
+    else delete root.dataset.font;
     root.style.fontSize = `${accessibility.fontScale * 100}%`;
-  }, [accessibility.highContrast, accessibility.dyslexiaFont, accessibility.fontScale]);
+    const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+  }, [accessibility.theme, accessibility.highContrast, accessibility.dyslexiaFont, accessibility.fontScale]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -106,13 +112,19 @@ export default function App() {
         hero={hero}
         language={language}
         muted={accessibility.muted}
+        theme={accessibility.theme}
         tab={tab}
         onTab={(next) => openTab(next)}
         onLanguage={changeLanguage}
         onToggleMute={() => updateSettings({ muted: !accessibility.muted })}
+        onToggleTheme={() => updateSettings({ theme: accessibility.theme === 'dark' ? 'light' : 'dark' })}
         onAccessibility={() => setDrawerOpen(true)}
       />
-      {saveFailed && <p role="alert">{t.saveFailed}</p>}
+      {saveFailed && (
+        <p role="alert" className="rounded border border-danger p-3 text-danger">
+          ⚠ {t.saveFailed}
+        </p>
+      )}
 
       {tab === 'home' && (
         <HomeView

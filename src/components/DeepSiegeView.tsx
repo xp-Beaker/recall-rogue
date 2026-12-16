@@ -22,7 +22,7 @@ import { AiHelp } from './AiHelp';
 import { Arena, useBattleFx } from './BattleSprites';
 import { ChestReward } from './ChestReward';
 import { useBattle, useReadAloud, useShortcuts } from './hooks';
-import { Button, Modal, StageSelect } from './ui';
+import { Button, FIELD, Modal, StageSelect } from './ui';
 
 const GRADE_ICONS = { solved: '✓', partial: '◐', again: '↻' };
 const GRADES: { key: 'solved' | 'partial' | 'again'; grade: ReviewGrade }[] = [
@@ -67,8 +67,8 @@ export function DeepSiegeView(props: Props) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
         <StageSelect label={t.stage} value={stage} max={data.hero.maxUnlockedSiegeStage} onChange={start} />
-        <div className="flex items-center gap-1" role="group" aria-label={t.timerSpeed}>
-          <span className="text-sm">{t.timerSpeed}</span>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.timerSpeed}>
+          <span>{t.timerSpeed}</span>
           <Button aria-pressed={speed === 1} onClick={() => onTimerSpeed(1)}>
             {t.normal}
           </Button>
@@ -82,7 +82,7 @@ export function DeepSiegeView(props: Props) {
           </Button>
         )}
       </div>
-      {problems.length === 0 && <p className="text-amber-300">{t.noProblems}</p>}
+      {problems.length === 0 && <p className="text-fg-muted">{t.noProblems}</p>}
       {run && <SiegeBattle key={run.id} {...props} run={run} cards={problems} onStart={start} />}
     </div>
   );
@@ -195,9 +195,9 @@ function SiegeBattle({
           maxHp: state.stats.maxHp,
           classId: data.hero.activeClassId,
           footer: (
-            <p>
+            <p className="tabular-nums">
               {t.secondsLeft} {Math.ceil(getRemainingSeconds(state))}
-              {state.shield > 0 && <span className="text-sky-300"> ◆ {Math.ceil(state.shield)}</span>}
+              {state.shield > 0 && <span className="text-shard"> ◆ {Math.ceil(state.shield)}</span>}
             </p>
           ),
         }}
@@ -210,8 +210,8 @@ function SiegeBattle({
         }}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="tabular-nums">
           {t.problem} {state.turn + 1} ・ {t.solved} {state.solved}
         </span>
         <Button aria-pressed={state.paused} onClick={() => dispatch({ type: 'togglePause' })}>
@@ -220,14 +220,14 @@ function SiegeBattle({
       </div>
 
       {state.phase === 'lastStand' && (
-        <div className="anim-pop rounded border-2 border-red-500 bg-red-950 p-3 text-center" role="alert">
-          <p className="text-2xl font-black">⚔ {t.lastStandTitle}</p>
-          <p className="text-sm">{t.lastStandBody}</p>
+        <div className="anim-pop rounded border-2 border-danger bg-surface p-3 text-center" role="alert">
+          <p className="text-2xl font-black text-danger">⚔ {t.lastStandTitle}</p>
+          <p>{t.lastStandBody}</p>
         </div>
       )}
 
       {missedCard && (!state.paused || missedCard.id !== card?.id) && !over && (
-        <div className="space-y-1 rounded border border-amber-700 p-2 text-sm">
+        <div className="space-y-2 rounded border border-gold p-3">
           <p role="status">
             ↻ {t.reviewAgain}
             {t.sep}
@@ -249,26 +249,22 @@ function SiegeBattle({
         </div>
       )}
 
-      {state.paused && <p className="rounded-lg border border-slate-700 p-6 text-center">{t.paused}</p>}
+      {state.paused && <p className="rounded-lg border border-line p-6 text-center">{t.paused}</p>}
       {
         // 一時停止中はメモを保つため、消さずに隠す
         card && !over && (
           <section
             key={state.turn}
             hidden={state.paused}
-            className="anim-fade space-y-2 rounded-lg border border-slate-600 p-3"
+            className="anim-fade space-y-3 rounded-lg border border-line-strong bg-surface p-3"
             style={{ animationDuration: `${PROBLEM_LOCK_MS / 3}ms` }}
           >
-            <p className="text-lg font-semibold whitespace-pre-wrap">{card.prompt}</p>
-            {hintTurn === state.turn && <p className="text-sm text-amber-300">{card.hint ?? t.noHint}</p>}
+            <p className="text-lg font-bold whitespace-pre-wrap">{card.prompt}</p>
+            {hintTurn === state.turn && <p className="text-gold">{card.hint ?? t.noHint}</p>}
 
             <details>
-              <summary className="cursor-pointer text-sm">{t.scratchpad}</summary>
-              <textarea
-                aria-label={t.scratchpad}
-                rows={5}
-                className="mt-1 w-full rounded border border-slate-600 bg-slate-900 p-2 font-mono text-sm"
-              />
+              <summary className="flex min-h-[44px] cursor-pointer items-center">{t.scratchpad}</summary>
+              <textarea aria-label={t.scratchpad} rows={5} className={`${FIELD} mt-2 w-full font-mono`} />
             </details>
 
             {card.answerMode === 'self-grade' &&
@@ -280,7 +276,7 @@ function SiegeBattle({
                     {card.answer}
                   </p>
                   {card.explanation && (
-                    <p className="text-sm text-slate-300">
+                    <p className="text-fg-muted">
                       {t.explanation}
                       {t.sep}
                       {card.explanation}
@@ -293,7 +289,7 @@ function SiegeBattle({
                       </Button>
                     ))}
                   </div>
-                  <p className="text-xs text-slate-400">{t.selfGradeNote}</p>
+                  <p className="text-sm text-fg-muted">{t.selfGradeNote}</p>
                 </>
               ) : (
                 <Button primary disabled={locked} onClick={() => dispatch({ type: 'reveal' })}>
@@ -323,11 +319,11 @@ function SiegeBattle({
                   aria-label={t.yourAnswer}
                   value={typed}
                   onChange={(e) => setInput({ turn: state.turn, text: e.target.value })}
-                  className="min-w-0 flex-1 rounded border border-slate-600 bg-slate-900 px-2"
+                  className={`${FIELD} min-w-0 flex-1`}
                 />
-                <button type="submit" disabled={locked} className="rounded border border-indigo-400 bg-indigo-600 px-3 py-1.5">
+                <Button type="submit" primary disabled={locked}>
                   {t.submit}
-                </button>
+                </Button>
               </form>
             )}
 
@@ -346,22 +342,22 @@ function SiegeBattle({
           </section>
         )
       }
-      <p className="text-xs text-slate-400">{t.shortcutsSiege}</p>
+      <p className="text-sm text-fg-muted">{t.shortcutsSiege}</p>
 
       {over && (
         <Modal title={title}>
-          {state.phase === 'lastStandKill' && <p className="text-center text-sm">{t.lastStandKillBody}</p>}
-          {state.phase === 'defeat' && <p className="text-center text-sm">{t.defeatBody}</p>}
+          {state.phase === 'lastStandKill' && <p className="text-center">{t.lastStandKillBody}</p>}
+          {state.phase === 'defeat' && <p className="text-center">{t.defeatBody}</p>}
           {/* 解き終えた最後の問題の解説はここで確認できる */}
           {card && (
-            <div className="my-2 rounded border border-slate-700 p-2 text-sm">
+            <div className="my-2 space-y-2 rounded border border-line p-3">
               <p>{card.prompt}</p>
               <p>
                 {t.answerLabel}
                 {t.sep}
                 {card.answer}
               </p>
-              {card.explanation && <p className="text-slate-400">{card.explanation}</p>}
+              {card.explanation && <p className="text-fg-muted">{card.explanation}</p>}
               {state.phase === 'defeat' && (
                 <AiHelp
                   t={t}

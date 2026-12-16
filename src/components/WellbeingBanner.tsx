@@ -25,11 +25,11 @@ export function WellbeingBanner({ t }: { t: Messages }) {
   return (
     <aside
       role="status"
-      className="fixed inset-x-2 bottom-2 z-10 mx-auto max-w-md space-y-2 rounded-lg border-2 border-emerald-400 bg-slate-900 p-3 text-sm shadow-xl"
+      className="fixed inset-x-4 bottom-4 z-10 mx-auto max-w-md space-y-2 rounded-lg border-2 border-ok bg-surface p-4 shadow-xl"
     >
-      <p className="font-semibold">☕ {t.wellbeing.title}</p>
+      <p className="font-bold">☕ {t.wellbeing.title}</p>
       <p>{t.wellbeing.body}</p>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button
           onClick={() => {
             session.current = createSession(Date.now());
