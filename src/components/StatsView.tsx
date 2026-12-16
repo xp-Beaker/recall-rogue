@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { BURST_SKILLS, HERO_CLASSES } from '../data/classes';
-import { RARITY_ICON, RELICS } from '../data/relics';
+import { RELICS } from '../data/relics';
 import { summarizeRetention } from '../engine/fsrs';
 import { getHeroStats } from '../engine/heroStats';
 import { formatNumber } from '../engine/scaling';
 import type { Messages } from '../i18n';
 import { DAILY_SHARD_CAP } from '../storage/persistence';
 import type { AppStorage } from '../types/settings';
+import { RarityBadge, rarityClass } from './ui';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -69,11 +70,11 @@ export function StatsView({ t, data }: { t: Messages; data: AppStorage }) {
         {owned.length === 0 ? (
           <p className="text-fg-muted">{t.stats.noRelics}</p>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="space-y-3">
             {owned.map((relic) => (
-              <li key={relic.id} className="space-y-1 py-3 first:pt-0 last:pb-0">
-                <span className="mr-2 inline-block rounded border border-gold px-2 text-sm text-gold">
-                  {RARITY_ICON[relic.rarity]} {t.rarity[relic.rarity]}
+              <li key={relic.id} className={`rarity-card ${rarityClass(relic.rarity)} space-y-1 rounded-lg p-3`}>
+                <span className="mr-2">
+                  <RarityBadge rarity={relic.rarity} label={t.rarity[relic.rarity]} />
                 </span>
                 <span className="font-bold">
                   {relic.name[language]} {t.level}

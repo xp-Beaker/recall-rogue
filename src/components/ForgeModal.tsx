@@ -1,17 +1,35 @@
+import { Coins, Sparkles } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { BURST_SKILLS, HERO_CLASSES } from '../data/classes';
-import { RARITY_ICON, RELICS } from '../data/relics';
+import { RELICS } from '../data/relics';
 import { buyUpgrade, getTierCost, quoteUpgrade, unlockClass, unlockRelic, unlockSkill, type ForgeKind } from '../engine/forge';
 import { formatNumber } from '../engine/scaling';
 import type { Messages } from '../i18n';
-import type { HeroState } from '../types/game';
+import type { HeroState, RelicRarity } from '../types/game';
 import type { Language } from '../types/settings';
-import { Button, Modal } from './ui';
+import { Button, Modal, RarityBadge, rarityClass } from './ui';
 
-function Row({ title, body, children }: { title: string; body: string; children: ReactNode }) {
+function Row({
+  title,
+  body,
+  rarity,
+  badge,
+  children,
+}: {
+  title: string;
+  body: string;
+  rarity?: RelicRarity; // レリックはレア度の枠色・光彩で囲む
+  badge?: string;
+  children: ReactNode;
+}) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+    <li
+      className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${
+        rarity ? `rarity-card ${rarityClass(rarity)} rounded-lg p-3` : 'py-3'
+      }`}
+    >
       <div className="min-w-0 flex-1 basis-40">
+        {rarity && badge && <RarityBadge rarity={rarity} label={badge} />}
         <p className="font-bold">{title}</p>
         <p className="text-fg-muted">{body}</p>
       </div>
@@ -53,12 +71,13 @@ export function ForgeModal({
 
   return (
     <Modal title={t.forge} onClose={onClose}>
-      <p className="mb-3 tabular-nums">
-        <span className="text-gold">
+      <p className="mb-3 flex flex-wrap gap-2 tabular-nums">
+        <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-line bg-surface-raised px-3 py-0.5 text-gold">
+          <Coins aria-hidden className="size-5" />
           {t.gold} {formatNumber(hero.gold)}
-        </span>{' '}
-        ・{' '}
-        <span className="text-shard">
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-line bg-surface-raised px-3 py-0.5 text-shard">
+          <Sparkles aria-hidden className="size-5" />
           {t.shards} {hero.insightShards}
         </span>
       </p>
@@ -100,11 +119,13 @@ export function ForgeModal({
       ) : (
         <div className="space-y-4">
           <h3 className="font-bold">{t.relics}</h3>
-          <ul className="divide-y divide-line">
+          <ul className="space-y-3">
             {RELICS.filter((r) => r.shardCost !== undefined).map((relic) => (
               <Row
                 key={relic.id}
-                title={`${relic.name[language]} [${RARITY_ICON[relic.rarity]} ${t.rarity[relic.rarity]}] ${t.level}${hero.relicLevels[relic.id] ?? 0}`}
+                rarity={relic.rarity}
+                badge={t.rarity[relic.rarity]}
+                title={`${relic.name[language]} ${t.level}${hero.relicLevels[relic.id] ?? 0}`}
                 body={relic.description[language]}
               >
                 {unlockButton(false, false, relic.shardCost!, (h) => unlockRelic(h, relic.id))}

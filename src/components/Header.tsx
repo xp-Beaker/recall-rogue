@@ -1,4 +1,18 @@
-import { Accessibility, Languages, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
+import {
+  Accessibility,
+  Coins,
+  Heart,
+  Languages,
+  Moon,
+  Shield,
+  Sparkles,
+  Star,
+  Sun,
+  Sword,
+  Volume2,
+  VolumeX,
+  type LucideIcon,
+} from 'lucide-react';
 import { getHeroStats } from '../engine/heroStats';
 import { formatNumber } from '../engine/scaling';
 import type { Messages } from '../i18n';
@@ -7,7 +21,31 @@ import type { HeroState } from '../types/game';
 import type { Language, Theme } from '../types/settings';
 import { Button } from './ui';
 
-export const TABS = ['home', 'rush', 'siege', 'decks', 'stats'] as const;
+// ステータスのピル。役割ごとのアイコン＋名前＋tabular-numsの数値
+function Pill({
+  icon: Icon,
+  tone,
+  label,
+  value,
+  sub,
+}: {
+  icon: LucideIcon;
+  tone: string;
+  label: string;
+  value: string | number;
+  sub?: string;
+}) {
+  return (
+    <li className="inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 border-line bg-surface-raised px-3 py-0.5 shadow-[inset_0_2px_4px_rgb(0_0_0/0.3)] tabular-nums">
+      <Icon aria-hidden className={`size-5 shrink-0 ${tone}`} />
+      <span className="text-fg-muted">{label}</span>
+      <b className="text-fg">{value}</b>
+      {sub && <span className="text-sm text-fg-muted">{sub}</span>}
+    </li>
+  );
+}
+
+export const TABS =['home', 'rush', 'siege', 'decks', 'stats'] as const;
 export type Tab = (typeof TABS)[number];
 
 export function Header({
@@ -65,30 +103,20 @@ export function Header({
           </Button>
         </div>
       </div>
-      <p className="flex flex-wrap gap-x-4 gap-y-1 text-fg-muted tabular-nums">
-        <span>
-          {t.level}
-          {hero.level}
-        </span>
-        <span>
-          {t.hp} {formatNumber(stats.maxHp)}
-        </span>
-        <span>
-          {t.atk} {formatNumber(stats.atk)}
-        </span>
-        <span>
-          {t.def} {formatNumber(stats.def)}
-        </span>
-        <span className="text-gold">
-          {t.gold} {formatNumber(hero.gold)}
-        </span>
-        <span className="text-shard">
-          {t.shards} {hero.insightShards}
-          {language === 'ja' ? '（' : ' ('}
-          {hero.dailyShardsEarned}/{DAILY_SHARD_CAP}・{t.reserveShort} {hero.reserveShards}
-          {language === 'ja' ? '）' : ')'}
-        </span>
-      </p>
+      <ul className="flex flex-wrap gap-2" aria-label={t.stats.hero}>
+        <Pill icon={Star} tone="text-accent-text" label={t.level} value={hero.level} />
+        <Pill icon={Heart} tone="text-danger" label={t.hp} value={formatNumber(stats.maxHp)} />
+        <Pill icon={Sword} tone="text-accent-text" label={t.atk} value={formatNumber(stats.atk)} />
+        <Pill icon={Shield} tone="text-ok" label={t.def} value={formatNumber(stats.def)} />
+        <Pill icon={Coins} tone="text-gold" label={t.gold} value={formatNumber(hero.gold)} />
+        <Pill
+          icon={Sparkles}
+          tone="text-shard"
+          label={t.shards}
+          value={hero.insightShards}
+          sub={`${hero.dailyShardsEarned}/${DAILY_SHARD_CAP}・${t.reserveShort} ${hero.reserveShards}`}
+        />
+      </ul>
       <nav className="flex flex-wrap gap-2">
         {TABS.map((id) => (
           <Button key={id} aria-pressed={tab === id} onClick={() => onTab(id)}>

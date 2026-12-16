@@ -11,7 +11,7 @@ import type { BattleEvent } from '../types/battle';
 import type { ReviewGrade, StudyCard } from '../types/card';
 import type { AppStorage } from '../types/settings';
 import { AiHelp } from './AiHelp';
-import { Arena, useBattleFx } from './BattleSprites';
+import { Arena, PauseButton, useBattleFx } from './BattleSprites';
 import { ChestReward } from './ChestReward';
 import { useBattle, useReadAloud, useShortcuts } from './hooks';
 import { Bar, Button, FIELD, Modal, StageSelect } from './ui';
@@ -140,25 +140,44 @@ function RushBattle({
 
   return (
     <>
-      <ol className="flex gap-2 text-center text-sm tabular-nums" aria-label={t.wave}>
-        {state.waves.map((w, i) => (
-          <li
-            key={w.id}
-            aria-current={i === state.wave ? 'step' : undefined}
-            className={`min-w-0 flex-1 rounded border p-2 ${
-              i === state.wave ? 'border-accent-text bg-surface-raised font-bold' : 'border-line text-fg-muted'
-            }`}
-          >
-            {state.enemyHp[i]! <= 0 ? '✓ ' : ''}
-            {w.role === 'boss' ? t.boss : `${t.wave} ${i + 1}`}
-          </li>
-        ))}
-      </ol>
-
       <Arena
         popups={popups}
         anim={anim}
         hpLabel={t.hp}
+        stageText={`${t.stage} ${state.stage}`}
+        center={
+          <ol className="flex items-center gap-1 text-center text-sm tabular-nums" aria-label={t.wave}>
+            {state.waves.map((w, i) => (
+              <li
+                key={w.id}
+                aria-current={i === state.wave ? 'step' : undefined}
+                aria-label={w.role === 'boss' ? t.boss : `${t.wave} ${i + 1}`}
+                className={`min-w-8 rounded border-2 px-1.5 ${
+                  i === state.wave ? 'border-accent-text bg-surface-raised font-bold' : 'border-line text-fg-muted'
+                }`}
+              >
+                {state.enemyHp[i]! <= 0 ? '✓' : w.role === 'boss' ? t.boss : i + 1}
+              </li>
+            ))}
+          </ol>
+        }
+        pause={<PauseButton paused={state.paused} label={state.paused ? t.resume : t.pause} onToggle={() => dispatch({ type: 'togglePause' })} />}
+        bottom={
+          <>
+            <div className="min-w-40 flex-1 space-y-1 tabular-nums">
+              <p>
+                {t.burst} {state.charge}% ・ {t.combo} +{Math.round(state.combo * 100)}%
+              </p>
+              <Bar value={state.charge} max={100} label={t.burst} color="bg-accent" ready={state.charge >= 100} />
+            </div>
+            <Button disabled={state.charge < 100 || state.paused} onClick={() => dispatch({ type: 'burst' })}>
+              {t.skillNames[state.stats.skill.id]} [U]
+            </Button>
+            <Button aria-pressed={state.autoBurst} onClick={() => dispatch({ type: 'toggleAutoBurst' })}>
+              {t.autoBurst}
+            </Button>
+          </>
+        }
         hero={{
           name: t.heroName,
           hp: state.hp,
@@ -178,24 +197,6 @@ function RushBattle({
           stage: state.stage,
         }}
       />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-40 flex-1 space-y-1 tabular-nums">
-          <p>
-            {t.burst} {state.charge}% ・ {t.combo} +{Math.round(state.combo * 100)}%
-          </p>
-          <Bar value={state.charge} max={100} label={t.burst} color="bg-accent" />
-        </div>
-        <Button disabled={state.charge < 100 || state.paused} onClick={() => dispatch({ type: 'burst' })}>
-          {t.skillNames[state.stats.skill.id]} [U]
-        </Button>
-        <Button aria-pressed={state.autoBurst} onClick={() => dispatch({ type: 'toggleAutoBurst' })}>
-          {t.autoBurst}
-        </Button>
-        <Button aria-pressed={state.paused} onClick={() => dispatch({ type: 'togglePause' })}>
-          {state.paused ? t.resume : t.pause} [P]
-        </Button>
-      </div>
 
       {state.idleMs >= IDLE_LIMIT_MS && !state.paused && state.phase === 'fighting' && (
         <p className="rounded border-2 border-shard p-3 text-center" role="status">
@@ -228,12 +229,12 @@ function RushBattle({
       )}
 
       {state.paused ? (
-        <p className="rounded-lg border border-line p-6 text-center">{t.paused}</p>
+        <p className="rpg-panel rounded-lg p-6 text-center">{t.paused}</p>
       ) : (
         card && (
           <section
             key={state.turn}
-            className="anim-fade space-y-3 rounded-lg border border-line-strong bg-surface p-4"
+            className="anim-fade rpg-panel space-y-3 rounded-lg p-4"
             style={{ animationDuration: `${CARD_LOCK_MS}ms` }}
           >
             <p className="text-lg font-bold">{card.prompt}</p>

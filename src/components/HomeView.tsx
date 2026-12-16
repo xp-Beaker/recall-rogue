@@ -59,7 +59,7 @@ export function HomeView({
         {modes.map((mode, i) => {
           const summary = summaries[i]!;
           return (
-            <section key={mode.id} className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+            <section key={mode.id} className="rpg-panel flex flex-col gap-4 rounded-lg p-5">
               <div className="space-y-2">
                 <h2 className="text-lg font-bold">{mode.title}</h2>
                 <p className="text-fg-muted">{mode.body}</p>

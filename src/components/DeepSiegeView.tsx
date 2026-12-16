@@ -19,7 +19,7 @@ import type { BattleEvent } from '../types/battle';
 import type { ReviewGrade, StudyCard } from '../types/card';
 import type { AppStorage } from '../types/settings';
 import { AiHelp } from './AiHelp';
-import { Arena, useBattleFx } from './BattleSprites';
+import { Arena, PauseButton, useBattleFx } from './BattleSprites';
 import { ChestReward } from './ChestReward';
 import { useBattle, useReadAloud, useShortcuts } from './hooks';
 import { Button, FIELD, Modal, StageSelect } from './ui';
@@ -189,17 +189,24 @@ function SiegeBattle({
         popups={popups}
         anim={anim}
         hpLabel={t.hp}
+        stageText={`${t.stage} ${state.stage}`}
+        pause={<PauseButton paused={state.paused} label={state.paused ? t.resume : t.pause} onToggle={() => dispatch({ type: 'togglePause' })} />}
+        bottom={
+          <>
+            <span className="tabular-nums">
+              {t.problem} {state.turn + 1} ・ {t.solved} {state.solved}
+            </span>
+            <span className="ml-auto font-bold tabular-nums">
+              {t.secondsLeft} {Math.ceil(getRemainingSeconds(state))}
+            </span>
+          </>
+        }
         hero={{
           name: t.heroName,
           hp: state.hp,
           maxHp: state.stats.maxHp,
           classId: data.hero.activeClassId,
-          footer: (
-            <p className="tabular-nums">
-              {t.secondsLeft} {Math.ceil(getRemainingSeconds(state))}
-              {state.shield > 0 && <span className="text-shard"> ◆ {Math.ceil(state.shield)}</span>}
-            </p>
-          ),
+          footer: state.shield > 0 && <p className="text-shard tabular-nums">◆ {Math.ceil(state.shield)}</p>,
         }}
         enemy={{
           name: state.boss.name[data.language],
@@ -209,15 +216,6 @@ function SiegeBattle({
           stage: state.stage,
         }}
       />
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="tabular-nums">
-          {t.problem} {state.turn + 1} ・ {t.solved} {state.solved}
-        </span>
-        <Button aria-pressed={state.paused} onClick={() => dispatch({ type: 'togglePause' })}>
-          {state.paused ? t.resume : t.pause} [P]
-        </Button>
-      </div>
 
       {state.phase === 'lastStand' && (
         <div className="anim-pop rounded border-2 border-danger bg-surface p-3 text-center" role="alert">
@@ -249,14 +247,14 @@ function SiegeBattle({
         </div>
       )}
 
-      {state.paused && <p className="rounded-lg border border-line p-6 text-center">{t.paused}</p>}
+      {state.paused && <p className="rpg-panel rounded-lg p-6 text-center">{t.paused}</p>}
       {
         // 一時停止中はメモを保つため、消さずに隠す
         card && !over && (
           <section
             key={state.turn}
             hidden={state.paused}
-            className="anim-fade space-y-3 rounded-lg border border-line-strong bg-surface p-3"
+            className="anim-fade rpg-panel space-y-3 rounded-lg p-4"
             style={{ animationDuration: `${PROBLEM_LOCK_MS / 3}ms` }}
           >
             <p className="text-lg font-bold whitespace-pre-wrap">{card.prompt}</p>

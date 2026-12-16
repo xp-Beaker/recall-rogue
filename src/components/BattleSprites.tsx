@@ -1,10 +1,11 @@
+import { Pause, Play } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { playSound } from '../engine/audio';
 import { formatNumber } from '../engine/scaling';
 import type { BattleFx } from '../types/battle';
-import { Bar } from './ui';
+import { Button, HpBar } from './ui';
 
-const svg = 'h-20 w-20 sm:h-24 sm:w-24 [@media(min-height:800px)]:h-32 [@media(min-height:800px)]:w-32';
+const svg = 'mx-auto block h-20 w-20 sm:h-24 sm:w-24 [@media(min-height:800px)]:h-32 [@media(min-height:800px)]:w-32';
 
 export function HeroSprite({ classId }: { classId: string }) {
   const color = classId === 'knight' ? '#a8a29e' : classId === 'alchemist' ? '#5f9e6e' : '#3f8f98';
@@ -63,18 +64,30 @@ export function ChestSprite() {
   );
 }
 
+// ダメージ数値の種類。通常（白）／クリティカル（金＋CRIT!）／必殺・雷撃（鮮烈色＋閃光）／回復（緑）／シールド／被弾
+type PopupKind = 'normal' | 'crit' | 'special' | 'heal' | 'shield' | 'hurt';
+
 interface Popup {
   id: number;
   side: 'hero' | 'enemy';
   text: string;
-  tone: string;
+  kind: PopupKind;
   big: boolean;
+  label?: string;
+  flash?: boolean;
+}
+
+interface FxCounters {
+  hero: number; // 勇者の踏み込み
+  enemy: number; // 敵の踏み込み
+  heroHit: number; // 勇者の被弾
+  enemyHit: number; // 敵の被弾
 }
 
 // fxを効果音とダメージ数値に変換する
 export function useBattleFx() {
   const [popups, setPopups] = useState<Popup[]>([]);
-  const [anim, setAnim] = useState({ hero: 0, enemy: 0 });
+  const [anim, setAnim] = useState<FxCounters>({ hero: 0, enemy: 0, heroHit: 0, enemyHit: 0 });
   const nextId = useRef(0);
   const timers = useRef(new Set<number>());
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
@@ -87,25 +100,27 @@ export function useBattleFx() {
       }
       let popup: Omit<Popup, 'id'>;
       if (fx.kind === 'enemyAttack') {
-        popup = { side: 'hero', text: `-${formatNumber(fx.amount)}`, tone: 'text-danger', big: false };
-        setAnim((a) => ({ ...a, enemy: a.enemy + 1 }));
+        popup = { side: 'hero', text: `-${formatNumber(fx.amount)}`, kind: 'hurt', big: false };
+        setAnim((a) => ({ ...a, enemy: a.enemy + 1, heroHit: a.heroHit + 1 }));
       } else if (!('crit' in fx)) {
         const shield = fx.kind === 'shield';
         popup = {
           side: 'hero',
           text: `${shield ? '◆' : '+'}${formatNumber(fx.amount)}`,
-          tone: shield ? 'text-shard' : 'text-ok',
+          kind: shield ? 'shield' : 'heal',
           big: fx.kind === 'revive',
         };
       } else {
-        const special = fx.kind !== 'heroAttack';
+        const special = fx.kind === 'burst' || fx.kind === 'lightning' || fx.kind === 'lastStand';
         popup = {
           side: 'enemy',
-          text: `${formatNumber(fx.amount)}${fx.crit ? '!' : ''}`,
-          tone: fx.crit ? 'text-gold' : special ? 'text-accent-text' : 'text-fg',
-          big: special || fx.crit,
+          text: formatNumber(fx.amount),
+          kind: fx.crit ? 'crit' : special ? 'special' : 'normal',
+          big: fx.kind !== 'heroAttack',
+          label: fx.crit ? 'CRIT!' : undefined,
+          flash: special,
         };
-        setAnim((a) => ({ ...a, hero: a.hero + 1 }));
+        setAnim((a) => ({ ...a, hero: a.hero + 1, enemyHit: a.enemyHit + 1 }));
         if (fx.kind === 'burst' || fx.kind === 'lightning') playSound('burst');
         else if (fx.kind === 'lastStand') playSound('lastStand');
         else playSound(fx.crit ? 'critical' : 'attack');
@@ -130,40 +145,104 @@ interface FighterProps {
   hpLabel: string;
   color: string;
   popups: Popup[];
-  anim: number;
-  animClass: string;
+  lunge: number;
+  hit: number;
+  lungeClass: string;
+  knockClass: string;
   children: ReactNode;
   footer?: ReactNode;
 }
 
-function Fighter({ name, hp, maxHp, hpLabel, color, popups, anim, animClass, children, footer }: FighterProps) {
+function Fighter({ name, hp, maxHp, hpLabel, color, popups, lunge, hit, lungeClass, knockClass, children, footer }: FighterProps) {
   return (
-    <div className="relative flex min-w-0 flex-1 flex-col items-center gap-1 text-center tabular-nums">
-      <p className="max-w-full font-bold">{name}</p>
-      <div key={anim} className={anim > 0 ? animClass : ''}>
-        {children}
+    <div className="relative z-10 flex min-w-0 flex-1 flex-col items-center gap-1 text-center tabular-nums">
+      <p className="max-w-full rounded bg-surface/85 px-2 font-bold">{name}</p>
+      <div className="w-full max-w-56">
+        <HpBar value={hp} max={maxHp} label={`${name} ${hpLabel}`} color={color} />
       </div>
-      <div className="pointer-events-none absolute top-8 w-full" aria-hidden>
-        {popups.map((p) => (
-          <span
-            key={p.id}
-            className={`anim-float absolute font-bold tabular-nums ${p.tone} ${p.big ? 'text-2xl' : 'text-lg'}`}
-            style={{ left: `${30 + ((p.id * 17) % 40)}%` }}
-          >
-            {p.text}
-          </span>
-        ))}
+      <div className="relative w-full pt-1">
+        {/* 接地影。踏み込みやノックバックでは動かさない */}
+        <div aria-hidden className="absolute inset-x-[18%] bottom-0.5 h-3 rounded-[50%] bg-black/45 blur-[2px]" />
+        <div key={`lunge-${lunge}`} className={lunge > 0 ? lungeClass : ''}>
+          <div key={`hit-${hit}`} className={`relative ${hit > 0 ? knockClass : ''}`}>
+            {children}
+            {hit > 0 && <span className="hit-flash" aria-hidden />}
+          </div>
+        </div>
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-10" aria-hidden>
+          {popups.map((p) => (
+            <span
+              key={p.id}
+              className={`dmg dmg-${p.kind} ${p.big ? 'dmg-big' : ''}`}
+              style={{ left: `${25 + ((p.id * 17) % 40)}%` }}
+            >
+              {p.flash && <span className="dmg-flash" />}
+              {p.label && <span className="dmg-label">{p.label}</span>}
+              {p.text}
+            </span>
+          ))}
+        </div>
       </div>
-      <div className="w-full">
-        <Bar value={hp} max={maxHp} label={`${name} ${hpLabel}`} color={color} />
-      </div>
-      <p>
-        ♥ {hpLabel} {formatNumber(Math.ceil(hp))}/{formatNumber(maxHp)}
-      </p>
-      {footer}
+      {footer && <div className="max-w-full rounded bg-surface/85 px-2">{footer}</div>}
     </div>
   );
 }
+
+// 書庫の背景。壁のアーチと本棚、石畳、松明の灯り。高コントラストでは装飾（.stage-deco）を隠し、地面ラインだけ残す
+function StageBackdrop() {
+  const arches = [20, 115, 210];
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      <div className="absolute inset-0 bg-gradient-to-b from-bg to-surface" />
+      <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="stage-deco absolute inset-x-0 top-0 h-[58%] w-full">
+        {arches.map((x) => (
+          <g key={x} fill="var(--bg)" fillOpacity="0.55" stroke="var(--line-strong)" strokeWidth="2" vectorEffect="non-scaling-stroke">
+            <path d={`M${x} 100 V42 Q${x} 8 ${x + 35} 8 Q${x + 70} 8 ${x + 70} 42 V100`} vectorEffect="non-scaling-stroke" />
+            <path d={`M${x + 8} 58 H${x + 62} M${x + 8} 80 H${x + 62}`} fill="none" stroke="var(--line)" vectorEffect="non-scaling-stroke" />
+          </g>
+        ))}
+      </svg>
+      {/* 地面 */}
+      <div className="absolute inset-x-0 bottom-0 h-[42%] border-t-2 border-line-strong bg-gradient-to-b from-surface-raised to-surface" />
+      <svg viewBox="0 0 300 60" preserveAspectRatio="none" className="stage-deco absolute inset-x-0 bottom-0 h-[42%] w-full">
+        <g stroke="var(--line)" strokeWidth="1" fill="none" opacity="0.8">
+          {[-150, -90, -30, 30, 90, 150, 210, 270, 330, 390, 450].map((x) => (
+            <path key={x} d={`M150 0 L${x} 60`} vectorEffect="non-scaling-stroke" />
+          ))}
+          {[14, 30, 48].map((y) => (
+            <path key={y} d={`M0 ${y} H300`} vectorEffect="non-scaling-stroke" />
+          ))}
+        </g>
+      </svg>
+      {/* 松明 */}
+      {['left-[34%]', 'left-[66%]'].map((pos) => (
+        <div key={pos} className={`stage-deco absolute top-[10%] ${pos}`}>
+          <div className="torch-glow -top-10 -left-14" />
+          <svg viewBox="0 0 16 32" className="relative h-8 w-4 -translate-x-1/2">
+            <path d="M8 2 Q15 12 12 18 Q8 22 4 18 Q1 12 8 2 Z" fill="var(--accent)" />
+            <path d="M8 9 Q11 14 9.5 17 Q8 19 6.5 17 Q5 14 8 9 Z" fill="var(--gold)" />
+            <path d="M3 21 H13 L11 31 H5 Z" fill="var(--line-strong)" />
+          </svg>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function motionReduced(el: Element | null) {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches || !!el?.closest('.reduce-motion');
+}
+
+export function PauseButton({ paused, label, onToggle }: { paused: boolean; label: string; onToggle: () => void }) {
+  const Icon = paused ? Play : Pause;
+  return (
+    <Button aria-pressed={paused} aria-label={label} title={`${label} [P]`} onClick={onToggle} className="min-w-11 px-2">
+      <Icon aria-hidden className="size-5" />
+    </Button>
+  );
+}
+
+const STRIP = 'relative z-10 flex flex-wrap items-center gap-2 bg-surface/90 px-5 py-2';
 
 export function Arena({
   hero,
@@ -171,35 +250,75 @@ export function Arena({
   popups,
   anim,
   hpLabel,
+  stageText,
+  center,
+  pause,
+  bottom,
 }: {
   hero: { name: string; hp: number; maxHp: number; classId: string; footer?: ReactNode };
   enemy: { name: string; hp: number; maxHp: number; shape: EnemyShape; stage: number };
   popups: Popup[];
-  anim: { hero: number; enemy: number };
+  anim: FxCounters;
   hpLabel: string;
+  stageText: string; // 左上: ステージ番号
+  center?: ReactNode; // 上端中央: ウェーブ進行など
+  pause?: ReactNode; // 右上: 一時停止
+  bottom?: ReactNode; // 下端: 必殺ゲージ・残り時間など
 }) {
+  const root = useRef<HTMLDivElement>(null);
+  // プレイヤー被弾: アリーナを0.25秒だけ揺らす（動きを減らす設定では何もしない）
+  useEffect(() => {
+    const el = root.current;
+    if (anim.heroHit === 0 || !el || typeof el.animate !== 'function' || motionReduced(el)) return;
+    el.animate(
+      [
+        { transform: 'translateX(0)' },
+        { transform: 'translateX(-5px)' },
+        { transform: 'translateX(4px)' },
+        { transform: 'translateX(-3px)' },
+        { transform: 'translateX(2px)' },
+        { transform: 'translateX(0)' },
+      ],
+      { duration: 250, easing: 'ease-out' },
+    );
+  }, [anim.heroHit]);
+
   return (
-    <div className="flex items-start gap-4 rounded-lg border border-line bg-surface p-2">
-      <Fighter
-        {...hero}
-        hpLabel={hpLabel}
-        color="bg-ok"
-        popups={popups.filter((p) => p.side === 'hero')}
-        anim={anim.hero}
-        animClass="anim-lunge-right"
-      >
-        <HeroSprite classId={hero.classId} />
-      </Fighter>
-      <Fighter
-        {...enemy}
-        hpLabel={hpLabel}
-        color="bg-danger"
-        popups={popups.filter((p) => p.side === 'enemy')}
-        anim={anim.enemy}
-        animClass="anim-lunge-left"
-      >
-        <EnemySprite shape={enemy.shape} stage={enemy.stage} />
-      </Fighter>
+    <div ref={root} className="rpg-panel overflow-hidden rounded-lg">
+      <div className={`${STRIP} justify-between border-b-2 border-line`}>
+        <p className="rounded border-2 border-line-strong bg-surface-raised px-3 font-bold tabular-nums">{stageText}</p>
+        {center}
+        {pause}
+      </div>
+      <div className="relative flex items-end gap-2 px-4 pt-3 pb-4">
+        <StageBackdrop />
+        <Fighter
+          {...hero}
+          hpLabel={hpLabel}
+          color="bg-ok"
+          popups={popups.filter((p) => p.side === 'hero')}
+          lunge={anim.hero}
+          hit={anim.heroHit}
+          lungeClass="anim-lunge-right"
+          knockClass="anim-knock-left"
+        >
+          <HeroSprite classId={hero.classId} />
+        </Fighter>
+        <Fighter
+          {...enemy}
+          hpLabel={hpLabel}
+          color="bg-danger"
+          popups={popups.filter((p) => p.side === 'enemy')}
+          lunge={anim.enemy}
+          hit={anim.enemyHit}
+          lungeClass="anim-lunge-left"
+          knockClass="anim-knock-right"
+        >
+          <EnemySprite shape={enemy.shape} stage={enemy.stage} />
+        </Fighter>
+        {anim.heroHit > 0 && <div key={anim.heroHit} className="edge-flash pointer-events-none absolute inset-0 z-20" aria-hidden />}
+      </div>
+      {bottom && <div className={`${STRIP} border-t-2 border-line`}>{bottom}</div>}
     </div>
   );
 }

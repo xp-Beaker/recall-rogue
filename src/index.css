@@ -32,6 +32,11 @@
   --shard: #6fd0d4;
   --danger: #f2766b;
   --ok: #7dc98a;
+  --r-common: #a8a29e;
+  --r-rare: #5aa9e6;
+  --r-epic: #e0679f;
+  --r-legend: #f2c14e;
+  --r-mythic: #ff5a4d;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -52,6 +57,11 @@
   --shard: #0f6b72;
   --danger: #b3261e;
   --ok: #1f6b35;
+  --r-common: #6b645a;
+  --r-rare: #1d5fa8;
+  --r-epic: #a3306b;
+  --r-legend: #8a5d00;
+  --r-mythic: #b3261e;
 }
 
 /* 高コントラスト: テーマに関わらず黒地に白（文字と背景の比を7:1以上にする）。必ずテーマの後ろに書く */
@@ -71,6 +81,11 @@
   --shard: #9be7ff;
   --danger: #ff9e9e;
   --ok: #8dffc4;
+  --r-common: #e6e6e6;
+  --r-rare: #7fc4ff;
+  --r-epic: #ff8fc8;
+  --r-legend: #ffe066;
+  --r-mythic: #ff9e9e;
 }
 
 @theme inline {
@@ -149,6 +164,277 @@ textarea {
 .anim-fade { animation: fade 0.3s linear; }
 .anim-pop { animation: pop 0.25s var(--ease); }
 
+/* ===== 立体RPGパネル: 二重枠・コーナーアクセント・内側の影 ===== */
+.rpg-panel {
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 3px var(--surface),
+    inset 0 0 0 4px var(--line),
+    inset 0 2px 8px rgb(0 0 0 / 0.45);
+}
+.rpg-panel:not(dialog) {
+  position: relative;
+}
+.rpg-panel::before,
+.rpg-panel::after {
+  content: '';
+  position: absolute;
+  inline-size: 12px;
+  block-size: 12px;
+  border: 3px solid var(--accent-text);
+  pointer-events: none;
+}
+.rpg-panel::before {
+  inset-block-start: 5px;
+  inset-inline-start: 5px;
+  border-inline-end: 0;
+  border-block-end: 0;
+}
+.rpg-panel::after {
+  inset-block-end: 5px;
+  inset-inline-end: 5px;
+  border-inline-start: 0;
+  border-block-start: 0;
+}
+/* dialogはスクロールするので四隅の飾りを出さない */
+dialog.rpg-panel::before,
+dialog.rpg-panel::after {
+  display: none;
+}
+:root[data-theme='light'] .rpg-panel {
+  box-shadow:
+    inset 0 0 0 3px var(--surface),
+    inset 0 0 0 4px var(--line),
+    inset 0 2px 6px rgb(60 40 10 / 0.18);
+}
+/* 高コントラストは影を消し、太い単色枠に任せる */
+:root[data-contrast='high'] .rpg-panel {
+  border-width: 3px;
+  box-shadow: none;
+}
+:root[data-contrast='high'] button {
+  box-shadow: none;
+}
+
+/* ===== 押し込める立体ボタン ===== */
+.btn-bevel {
+  border-block-end-width: 4px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+  transition-property: background-color, border-color, color, opacity, transform;
+}
+.btn-bevel:enabled:active {
+  transform: translateY(2px);
+  border-block-end-width: 2px;
+}
+
+/* ===== 2層Ghost HPバー ===== */
+.hp-bar {
+  position: relative;
+  block-size: 24px;
+  overflow: hidden;
+  border: 2px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-raised);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.4);
+}
+.hp-fill,
+.hp-ghost {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+}
+.hp-fill {
+  transition: width 0.15s ease-out;
+}
+.hp-ghost {
+  background: var(--fg);
+  opacity: 0.75;
+  transition: width 0.5s var(--ease) 0.3s;
+}
+.hp-text {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  block-size: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 4px #000;
+}
+.hp-danger::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 3px solid var(--danger);
+  border-radius: 2px;
+  pointer-events: none;
+  animation: dangerPulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes dangerPulse {
+  from { opacity: 0.2; }
+  to { opacity: 1; }
+}
+.gauge-ready {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+/* ===== 戦闘Juice: ダメージ数値 ===== */
+@keyframes dmg-rise {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  15% { transform: translateY(-8px) scale(1.25); opacity: 1; }
+  30% { transform: translateY(-14px) scale(1); opacity: 1; }
+  100% { transform: translateY(-48px) scale(1); opacity: 0; }
+}
+.dmg {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  animation: dmg-rise 0.9s var(--ease) forwards;
+}
+.dmg-normal { color: #fff; font-size: 1.25rem; -webkit-text-stroke: 0; text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000; }
+.dmg-normal.dmg-big { font-size: 1.5rem; }
+.dmg-crit { color: #ffd23f; font-size: 2.25rem; text-shadow: -2px -2px 0 #b3120a, 2px -2px 0 #b3120a, -2px 2px 0 #b3120a, 2px 2px 0 #b3120a, 0 3px 0 #b3120a; }
+.dmg-crit .dmg-label { font-size: 1rem; letter-spacing: 0.1em; }
+.dmg-special { color: #5df2ff; font-size: 2rem; text-shadow: -2px -2px 0 #00323a, 2px -2px 0 #00323a, -2px 2px 0 #00323a, 2px 2px 0 #00323a, 0 0 10px #5df2ff; }
+.dmg-heal { color: #67ff91; font-size: 1.5rem; text-shadow: -2px -2px 0 #04371a, 2px -2px 0 #04371a, -2px 2px 0 #04371a, 2px 2px 0 #04371a; }
+.dmg-shield { color: #8fe8ec; font-size: 1.25rem; text-shadow: -2px -2px 0 #012f33, 2px -2px 0 #012f33, -2px 2px 0 #012f33, 2px 2px 0 #012f33; }
+.dmg-hurt { color: #ff7468; font-size: 1.5rem; text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000; }
+@keyframes burst-flash {
+  from { transform: scale(0.4); opacity: 0.95; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+.dmg-flash {
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #5df2ff 35%, transparent 70%);
+  pointer-events: none;
+  animation: burst-flash 0.45s var(--ease) forwards;
+}
+
+/* 被弾: 白フラッシュ＆ノックバック */
+@keyframes knock-left {
+  30% { transform: translateX(-12px); }
+}
+@keyframes knock-right {
+  30% { transform: translateX(12px); }
+}
+@keyframes hit-flash {
+  from { opacity: 0.9; }
+  to { opacity: 0; }
+}
+.anim-knock-left { animation: knock-left 0.25s var(--ease); }
+.anim-knock-right { animation: knock-right 0.25s var(--ease); }
+.hit-flash {
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, rgb(255 255 255 / 0.6) 45%, transparent 72%);
+  pointer-events: none;
+  animation: hit-flash 0.22s linear forwards;
+}
+/* プレイヤー被弾: アリーナ縁の赤フラッシュ（シェイクはBattleSprites.tsxのWeb Animations API） */
+@keyframes edge-flash {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.edge-flash {
+  box-shadow: inset 0 0 0 4px var(--danger), inset 0 0 32px var(--danger);
+  border-radius: inherit;
+  animation: edge-flash 0.35s linear forwards;
+}
+
+/* ===== バトルステージ ===== */
+@keyframes torch-flicker {
+  from { opacity: 0.55; }
+  to { opacity: 0.9; }
+}
+.torch-glow {
+  position: absolute;
+  inline-size: 7rem;
+  block-size: 7rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 55%, transparent) 0%, transparent 68%);
+  pointer-events: none;
+  animation: torch-flicker 1.4s ease-in-out infinite alternate;
+}
+:root[data-contrast='high'] .stage-deco {
+  display: none;
+}
+
+/* ===== レア度: 色＋ラベル＋枠＋光彩 ===== */
+.rarity-common { --rc: var(--r-common); }
+.rarity-rare { --rc: var(--r-rare); }
+.rarity-epic { --rc: var(--r-epic); }
+.rarity-legend { --rc: var(--r-legend); }
+.rarity-mythic { --rc: var(--r-mythic); }
+.rarity-card {
+  position: relative;
+  border: 2px solid var(--rc);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 14px color-mix(in srgb, var(--rc) 22%, transparent),
+    0 0 10px color-mix(in srgb, var(--rc) 40%, transparent);
+}
+.rarity-card.rarity-common {
+  box-shadow: inset 0 0 8px color-mix(in srgb, var(--rc) 14%, transparent);
+}
+.rarity-card.rarity-legend,
+.rarity-card.rarity-mythic {
+  border-width: 3px;
+}
+@keyframes rarity-glow {
+  from { opacity: 0.25; }
+  to { opacity: 0.8; }
+}
+.rarity-card.rarity-mythic::after,
+.rarity-card.rarity-legend::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  box-shadow: 0 0 18px var(--rc);
+  pointer-events: none;
+  animation: rarity-glow 1.6s ease-in-out infinite alternate;
+}
+:root[data-contrast='high'] .rarity-card {
+  border-width: 3px;
+  box-shadow: none;
+}
+:root[data-contrast='high'] .rarity-card::after {
+  display: none;
+}
+.rarity-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 2px solid var(--rc);
+  border-radius: 4px;
+  background: var(--surface-raised);
+  padding: 0 8px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--fg);
+}
+@keyframes reveal {
+  from { transform: scale(0.85); opacity: 0; }
+}
+.anim-reveal { animation: reveal 0.35s var(--ease) backwards; }
+
 /* 読みやすいフォント。外部フォントは読み込まず、端末にある書体を使う */
 :root[data-font='readable'] body {
   font-family: 'Atkinson Hyperlegible', Verdana, Tahoma, 'BIZ UDPGothic', 'UD Digi Kyokasho N-R', sans-serif;
@@ -167,12 +453,43 @@ textarea {
 .reduce-motion .animate-pulse {
   animation: none;
 }
-.reduce-motion :is(.anim-lunge-right, .anim-lunge-left, .anim-float, .anim-pop) {
+.reduce-motion :is(.anim-lunge-right, .anim-lunge-left, .anim-float, .anim-pop, .anim-knock-left, .anim-knock-right, .anim-reveal, .torch-glow) {
   animation: none;
+}
+.reduce-motion .rarity-card::after,
+.reduce-motion .hp-danger::after {
+  animation: none;
+}
+/* ダメージ数値は動かさず、その場に短く見せてから消す */
+.reduce-motion .dmg {
+  animation: fade-out 0.9s linear forwards;
+}
+.reduce-motion :is(.hit-flash, .edge-flash, .dmg-flash) {
+  display: none;
+}
+.reduce-motion .btn-bevel:enabled:active {
+  transform: none;
+}
+@keyframes fade-out {
+  0%, 70% { opacity: 1; }
+  100% { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse,
-  :is(.anim-lunge-right, .anim-lunge-left, .anim-float, .anim-pop) {
+  :is(.anim-lunge-right, .anim-lunge-left, .anim-float, .anim-pop, .anim-knock-left, .anim-knock-right, .anim-reveal, .torch-glow) {
     animation: none;
+  }
+  .rarity-card::after,
+  .hp-danger::after {
+    animation: none;
+  }
+  .dmg {
+    animation: fade-out 0.9s linear forwards;
+  }
+  :is(.hit-flash, .edge-flash, .dmg-flash) {
+    display: none;
+  }
+  .btn-bevel:enabled:active {
+    transform: none;
   }
 }

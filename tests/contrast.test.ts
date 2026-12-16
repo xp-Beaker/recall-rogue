@@ -56,6 +56,11 @@ describe.each(Object.entries(themes))('コントラスト: %s', (name, c) => {
     expect(ratio(c.accent!, c.bg!)).toBeGreaterThanOrEqual(NON_TEXT);
   });
 
+  it.each(['r-common', 'r-rare', 'r-epic', 'r-legend', 'r-mythic'] as const)('レア度の枠色 --%s は surface / surface-raised と3:1以上', (token) => {
+    expect(ratio(c[token]!, c.surface!)).toBeGreaterThanOrEqual(NON_TEXT);
+    expect(ratio(c[token]!, c['surface-raised']!)).toBeGreaterThanOrEqual(NON_TEXT);
+  });
+
   it.each(['gold', 'shard', 'danger', 'ok'] as const)('--%s のバーは軌道（surface-raised）と3:1以上', (token) => {
     expect(ratio(c[token]!, c['surface-raised']!)).toBeGreaterThanOrEqual(NON_TEXT);
   });
