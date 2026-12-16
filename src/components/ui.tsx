@@ -4,7 +4,7 @@ import { formatNumber } from '../engine/scaling';
 import type { RelicRarity } from '../types/game';
 
 export const FIELD =
-  'min-h-[44px] rounded border border-line-strong bg-surface px-3 py-2 text-base text-fg placeholder:text-fg-muted';
+  'min-h-[44px] rounded-[2px] border border-line-strong bg-surface px-3 py-2 text-base text-fg placeholder:text-fg-muted';
 
 // 次にやる操作は primary（--accent塗り）を画面に1つだけ置く。選択中（aria-pressed）は --fg で反転する。
 // 下辺を厚くしたベベル（.btn-bevel）で、押すと2px沈む
@@ -13,14 +13,11 @@ export function Button({
   className = '',
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean }) {
+  // 見た目（ブロンズ／金／押下中）は index.css の .btn-bevel・.btn-primary・[aria-pressed] が決める
   return (
     <button
       type="button"
-      className={`btn-bevel inline-flex min-h-[44px] items-center justify-center gap-2 rounded border px-4 py-2 text-center leading-tight disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:font-bold aria-pressed:text-bg ${
-        primary
-          ? 'border-accent border-b-[color-mix(in_srgb,var(--accent),#000_45%)] bg-accent font-bold text-accent-fg enabled:hover:brightness-110 enabled:active:brightness-95'
-          : 'border-line-strong text-fg [&:enabled:not([aria-pressed=true])]:hover:bg-surface-raised [&:enabled:not([aria-pressed=true])]:active:bg-line'
-      } ${className}`}
+      className={`btn-bevel ${primary ? 'btn-primary' : ''} inline-flex min-h-[44px] items-center justify-center gap-2 text-center leading-tight disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       {...props}
     />
   );
@@ -142,7 +139,7 @@ export function Modal({
               type="button"
               aria-label="×"
               onClick={onClose}
-              className="modal-close inline-flex size-11 shrink-0 items-center justify-center rounded border border-line-strong text-2xl leading-none"
+              className="modal-close btn-bevel inline-flex size-11 shrink-0 items-center justify-center text-2xl leading-none"
             >
               ×
             </button>
@@ -172,8 +169,8 @@ export function Bar({
   const pct = percent(value, max);
   return (
     <div role="meter" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={Math.round(max)}>
-      <div className={`h-4 overflow-hidden rounded border-2 border-line-strong bg-surface-raised ${ready ? 'gauge-ready' : ''}`}>
-        <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
+      <div className={`gauge ${ready ? 'gauge-ready' : ''}`}>
+        <div className={`gauge-fill ${color}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

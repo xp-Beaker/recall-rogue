@@ -8,10 +8,18 @@ import { ForgeModal } from './components/ForgeModal';
 import { Header, type Tab } from './components/Header';
 import { HomeView } from './components/HomeView';
 import { StatsView } from './components/StatsView';
-import { WellbeingBanner } from './components/WellbeingBanner';
+import { PomodoroBar, PomodoroModal } from './components/WellbeingBanner';
 import { localizeStarterContent } from './data/starterDecks';
 import { playSound, setMuted } from './engine/audio';
 import { applyBattleEvents, applyUpgrade } from './engine/progression';
+import {
+  createPomodoro,
+  resetPomodoro,
+  setPomodoroPreset,
+  switchPomodoroPhase,
+  tickPomodoro,
+  togglePomodoro,
+} from './engine/wellbeing';
 import { detectLanguage, messages } from './i18n';
 import { loadStorage, readSavedLanguage, saveStorage } from './storage/persistence';
 import type { BattleEvent } from './types/battle';
@@ -46,8 +54,26 @@ export default function App() {
   const [autoStart, setAutoStart] = useState(false);
   const [forgeOpen, setForgeOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [pomodoroOpen, setPomodoroOpen] = useState(false);
+  const [pomodoro, setPomodoro] = useState(() => createPomodoro());
   const { hero, language, accessibility } = data;
   const t = messages[language];
+
+  useEffect(() => {
+    if (!pomodoro.running) return;
+    let last = Date.now();
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      const dt = now - last;
+      last = now;
+      setPomodoro((prev) => {
+        const next = tickPomodoro(prev, dt);
+        if (next.finishedPhase && !prev.finishedPhase) playSound('levelUp');
+        return next;
+      });
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [pomodoro.running]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -122,12 +148,19 @@ export default function App() {
         onAccessibility={() => setDrawerOpen(true)}
       />
       {/* 下部にボトムナビ＋セーフエリア分の余白を取り、最後のボタンや説明が隠れないようにする */}
-      <main className="mx-auto max-w-3xl space-y-4 p-4 pb-24 md:pb-8">
+      <main className="mx-auto max-w-3xl space-y-3 p-3 pb-24 sm:space-y-4 sm:p-4 md:pb-8">
       {saveFailed && (
         <p role="alert" className="rounded border border-danger p-3 text-danger">
           ⚠ {t.saveFailed}
         </p>
       )}
+      <PomodoroBar
+        t={t}
+        state={pomodoro}
+        onToggle={() => setPomodoro(togglePomodoro)}
+        onOpen={() => setPomodoroOpen(true)}
+        onDismiss={() => setPomodoro((s) => ({ ...s, finishedPhase: null }))}
+      />
 
       {tab === 'home' && (
         <HomeView
@@ -137,6 +170,7 @@ export default function App() {
           onDeck={setDeckId}
           onStart={(mode) => openTab(mode, true)}
           onForge={() => setForgeOpen(true)}
+          onPomodoro={() => setPomodoroOpen(true)}
         />
       )}
       {tab === 'rush' && (
@@ -153,7 +187,17 @@ export default function App() {
       {tab === 'decks' && <DecksView t={t} data={data} onData={setData} onRestore={restore} />}
       {tab === 'stats' && <StatsView t={t} data={data} />}
 
-      <WellbeingBanner t={t} />
+      {pomodoroOpen && (
+        <PomodoroModal
+          t={t}
+          state={pomodoro}
+          onToggle={() => setPomodoro(togglePomodoro)}
+          onReset={() => setPomodoro(resetPomodoro)}
+          onPhase={(phase) => setPomodoro((s) => switchPomodoroPhase(s, phase))}
+          onPreset={(preset) => setPomodoro((s) => setPomodoroPreset(s, preset))}
+          onClose={() => setPomodoroOpen(false)}
+        />
+      )}
       {drawerOpen && (
         <AccessibilityDrawer
           t={t}

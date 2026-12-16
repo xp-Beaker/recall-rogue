@@ -1,68 +1,119 @@
 import { Pause, Play } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { playSound } from '../engine/audio';
 import { formatNumber } from '../engine/scaling';
 import type { BattleFx } from '../types/battle';
 import { Button, HpBar } from './ui';
 
-// スマホ（375×667）のファーストビューにアリーナと最初のCTAを収めるため、狭い画面のスプライトは小さくする
-const svg = 'mx-auto block h-14 w-14 sm:h-24 sm:w-24 [@media(min-width:48rem)_and_(min-height:800px)]:h-32 [@media(min-width:48rem)_and_(min-height:800px)]:w-32';
+// ピクセルスプライト（Kenney等のCC0素材）。横長ストリップを CSS の steps() で動かす。
+// 1ドットの大きさは index.css の .sprite（--spx）がスマホ・PC別に決める
+interface SpriteSpec {
+  src: string;
+  fw: number; // 1フレームの幅（px）
+  fh: number;
+  n: number; // フレーム数
+  mult?: number; // 表示倍率の補正（ボスを雑魚より大きくする）
+}
+
+function Sprite({
+  spec,
+  flip,
+  once,
+  className = '',
+}: {
+  spec: SpriteSpec;
+  flip?: boolean;
+  once?: boolean;
+  className?: string;
+}) {
+  const anim = spec.n > 1 ? (once ? 'sprite-once' : 'sprite-anim') : '';
+  return (
+    <span
+      aria-hidden
+      className={`sprite ${anim} ${flip ? 'sprite-flip' : ''} ${className}`}
+      style={
+        {
+          '--fw': spec.fw,
+          '--fh': spec.fh,
+          '--n': spec.n,
+          '--mult': spec.mult ?? 1,
+          backgroundImage: `url(${spec.src})`,
+        } as CSSProperties
+      }
+    />
+  );
+}
+
+const HEROES: Record<string, SpriteSpec> = {
+  scholar: { src: '/assets/sprites/hero-scholar.png', fw: 16, fh: 28, n: 4 },
+  knight: { src: '/assets/sprites/hero-knight.png', fw: 16, fh: 28, n: 4 },
+  alchemist: { src: '/assets/sprites/hero-alchemist.png', fw: 16, fh: 23, n: 4 },
+};
 
 export function HeroSprite({ classId }: { classId: string }) {
-  const color = classId === 'knight' ? '#a8a29e' : classId === 'alchemist' ? '#5f9e6e' : '#3f8f98';
   return (
-    <svg viewBox="0 0 100 100" className={svg} aria-hidden>
-      <path d="M30 88 L38 48 H62 L70 88 Z" fill={color} />
-      <circle cx="50" cy="34" r="16" fill="#fcd9b6" />
-      <path d="M32 30 Q50 2 68 30 Z" fill={color} />
-      <circle cx="45" cy="36" r="2.5" fill="#121110" />
-      <circle cx="56" cy="36" r="2.5" fill="#121110" />
-      <path d="M72 70 L92 30" stroke="#e7e5e4" strokeWidth="5" strokeLinecap="round" />
-      <path d="M68 62 L82 70" stroke="#f59e0b" strokeWidth="5" strokeLinecap="round" />
-    </svg>
+    <div className="mx-auto w-fit">
+      <Sprite spec={HEROES[classId] ?? HEROES.scholar!} />
+    </div>
   );
 }
+
+// ボス10種の1フレームの大きさ（ストリップは4フレーム横並び）。大きい個体ほど倍率を下げ、背丈をそろえる
+const BOSS_FRAMES = [
+  [16, 16],
+  [32, 36],
+  [16, 23],
+  [16, 16],
+  [16, 23],
+  [16, 23],
+  [32, 36],
+  [16, 23],
+  [16, 16],
+  [32, 36],
+] as const;
+const BOSS_MULT = { 16: 1.5, 23: 1.25, 36: 0.75 } as const;
+
+const SLIME: SpriteSpec = { src: '/assets/sprites/enemy-slime.png', fw: 16, fh: 16, n: 4 };
+const BAT: SpriteSpec = { src: '/assets/sprites/enemy-bat.png', fw: 16, fh: 16, n: 1 };
+const GATE: SpriteSpec = { src: '/assets/sprites/enemy-gate.png', fw: 32, fh: 32, n: 1 };
+// 門番の色味。青銅・白銀・黄金（名前は data/enemies.ts の (stage - 1) % 3 と同じ並び）
+const GATE_FILTERS = ['none', 'grayscale(1) brightness(1.35)', 'sepia(1) saturate(3.2) hue-rotate(-8deg) brightness(1.15)'];
 
 export type EnemyShape = 'slime' | 'bat' | 'boss' | 'gate';
-// 紫・青紫（230～310度）は使わない
-const HUES = [20, 200, 130, 340, 50, 170, 0, 90, 215, 70];
 
 export function EnemySprite({ shape, stage }: { shape: EnemyShape; stage: number }) {
-  const hue = HUES[(stage - 1) % HUES.length]!;
-  const fill = `hsl(${shape === 'slime' ? (hue + 190) % 360 : hue} 65% 52%)`;
+  // 敵はヒーローと向かい合うよう左向きにする（スプライトは右向きで描かれている）
+  if (shape === 'slime') return <div className="mx-auto w-fit"><Sprite spec={SLIME} flip /></div>;
+  if (shape === 'bat') return <div className="sprite-bob mx-auto w-fit"><Sprite spec={BAT} flip /></div>;
+  if (shape === 'gate') {
+    return (
+      <div className="mx-auto w-fit" style={{ filter: GATE_FILTERS[(stage - 1) % 3] }}>
+        <Sprite spec={GATE} />
+      </div>
+    );
+  }
+  const index = (stage - 1) % BOSS_FRAMES.length;
+  const [fw, fh] = BOSS_FRAMES[index]!;
   return (
-    <svg viewBox="0 0 100 100" className={svg} aria-hidden>
-      {shape === 'slime' && <path d="M15 85 Q15 40 50 35 Q85 40 85 85 Z" fill={fill} />}
-      {shape === 'bat' && <path d="M50 45 Q30 15 5 35 L20 45 L12 60 L35 55 Q50 85 65 55 L88 60 L80 45 L95 35 Q70 15 50 45 Z" fill={fill} />}
-      {shape === 'boss' && (
-        <>
-          <path d="M10 90 Q5 30 50 28 Q95 30 90 90 Z" fill={fill} />
-          <path d="M28 30 L30 8 L42 20 L50 4 L58 20 L70 8 L72 30 Z" fill="#facc15" />
-        </>
-      )}
-      {shape === 'gate' && (
-        <>
-          <path d="M18 92 V35 Q50 2 82 35 V92 Z" fill={['#b45309', '#a8a29e', '#d9a21b'][(stage - 1) % 3]} />
-          <path d="M50 20 V92" stroke="#121110" strokeWidth="3" />
-        </>
-      )}
-      <circle cx="40" cy="58" r="6" fill="#fff" />
-      <circle cx="62" cy="58" r="6" fill="#fff" />
-      <circle cx="41" cy="59" r="3" fill="#121110" />
-      <circle cx="61" cy="59" r="3" fill="#121110" />
-    </svg>
+    <div className="mx-auto w-fit">
+      <Sprite spec={{ src: `/assets/sprites/boss-${index}.png`, fw, fh, n: 4, mult: BOSS_MULT[fh as 16 | 23 | 36] }} flip />
+    </div>
   );
 }
+
+const CHEST: SpriteSpec = { src: '/assets/sprites/chest.png', fw: 16, fh: 16, n: 3, mult: 1.5 };
 
 export function ChestSprite() {
   return (
-    <svg viewBox="0 0 100 80" className="anim-pop mx-auto h-20 w-24" aria-hidden>
-      <path d="M10 35 Q50 0 90 35 Z" fill="#b45309" />
-      <rect x="10" y="35" width="80" height="40" rx="4" fill="#92400e" />
-      <rect x="10" y="35" width="80" height="7" fill="#f2c14e" />
-      <rect x="42" y="34" width="16" height="20" rx="3" fill="#f2c14e" />
-    </svg>
+    <div className="anim-pop mx-auto w-fit">
+      <Sprite spec={CHEST} once />
+    </div>
   );
+}
+
+// 通貨のコイン（3フレームで回転）
+export function CoinIcon() {
+  return <span aria-hidden className="coin-icon" />;
 }
 
 // ダメージ数値の種類。通常（白）／クリティカル（金＋CRIT!）／必殺・雷撃（鮮烈色＋閃光）／回復（緑）／シールド／被弾
@@ -157,11 +208,11 @@ interface FighterProps {
 function Fighter({ name, hp, maxHp, hpLabel, color, popups, lunge, hit, lungeClass, knockClass, children, footer }: FighterProps) {
   return (
     <div className="relative z-10 flex min-w-0 flex-1 flex-col items-center gap-1 text-center tabular-nums">
-      <p className="max-w-full rounded bg-surface/85 px-2 font-bold">{name}</p>
+      <p className="arena-tag max-w-full rounded px-2 font-bold">{name}</p>
       <div className="w-full max-w-56">
         <HpBar value={hp} max={maxHp} label={`${name} ${hpLabel}`} color={color} />
       </div>
-      <div className="relative w-full pt-1">
+      <div className="relative mt-auto w-full pt-1">
         {/* 接地影。踏み込みやノックバックでは動かさない */}
         <div aria-hidden className="absolute inset-x-[18%] bottom-0.5 h-3 rounded-[50%] bg-black/45 blur-[2px]" />
         <div key={`lunge-${lunge}`} className={lunge > 0 ? lungeClass : ''}>
@@ -184,50 +235,14 @@ function Fighter({ name, hp, maxHp, hpLabel, color, popups, lunge, hit, lungeCla
           ))}
         </div>
       </div>
-      {footer && <div className="max-w-full rounded bg-surface/85 px-2">{footer}</div>}
+      {footer && <div className="arena-tag max-w-full rounded px-2">{footer}</div>}
     </div>
   );
 }
 
-// 書庫の背景。壁のアーチと本棚、石畳、松明の灯り。高コントラストでは装飾（.stage-deco）を隠し、地面ラインだけ残す
+// ダンジョンの背景画像。キャラの足元が石畳（下から約25%）に乗るよう、画像は下端基準で敷く。高コントラストでは非表示
 function StageBackdrop() {
-  const arches = [20, 115, 210];
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0">
-      <div className="absolute inset-0 bg-gradient-to-b from-bg to-surface" />
-      <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="stage-deco absolute inset-x-0 top-0 h-[58%] w-full">
-        {arches.map((x) => (
-          <g key={x} fill="var(--bg)" fillOpacity="0.55" stroke="var(--line-strong)" strokeWidth="2" vectorEffect="non-scaling-stroke">
-            <path d={`M${x} 100 V42 Q${x} 8 ${x + 35} 8 Q${x + 70} 8 ${x + 70} 42 V100`} vectorEffect="non-scaling-stroke" />
-            <path d={`M${x + 8} 58 H${x + 62} M${x + 8} 80 H${x + 62}`} fill="none" stroke="var(--line)" vectorEffect="non-scaling-stroke" />
-          </g>
-        ))}
-      </svg>
-      {/* 地面 */}
-      <div className="absolute inset-x-0 bottom-0 h-[42%] border-t-2 border-line-strong bg-gradient-to-b from-surface-raised to-surface" />
-      <svg viewBox="0 0 300 60" preserveAspectRatio="none" className="stage-deco absolute inset-x-0 bottom-0 h-[42%] w-full">
-        <g stroke="var(--line)" strokeWidth="1" fill="none" opacity="0.8">
-          {[-150, -90, -30, 30, 90, 150, 210, 270, 330, 390, 450].map((x) => (
-            <path key={x} d={`M150 0 L${x} 60`} vectorEffect="non-scaling-stroke" />
-          ))}
-          {[14, 30, 48].map((y) => (
-            <path key={y} d={`M0 ${y} H300`} vectorEffect="non-scaling-stroke" />
-          ))}
-        </g>
-      </svg>
-      {/* 松明 */}
-      {['left-[34%]', 'left-[66%]'].map((pos) => (
-        <div key={pos} className={`stage-deco absolute top-[10%] ${pos}`}>
-          <div className="torch-glow -top-10 -left-14" />
-          <svg viewBox="0 0 16 32" className="relative h-8 w-4 -translate-x-1/2">
-            <path d="M8 2 Q15 12 12 18 Q8 22 4 18 Q1 12 8 2 Z" fill="var(--accent)" />
-            <path d="M8 9 Q11 14 9.5 17 Q8 19 6.5 17 Q5 14 8 9 Z" fill="var(--gold)" />
-            <path d="M3 21 H13 L11 31 H5 Z" fill="var(--line-strong)" />
-          </svg>
-        </div>
-      ))}
-    </div>
-  );
+  return <img src="/assets/bg/dungeon-arena.jpg" alt="" aria-hidden width={1280} height={720} className="arena-bg" />;
 }
 
 function motionReduced(el: Element | null) {
@@ -243,7 +258,8 @@ export function PauseButton({ paused, label, onToggle }: { paused: boolean; labe
   );
 }
 
-const STRIP = 'relative z-10 flex flex-wrap items-center gap-2 bg-surface/90 px-3 py-1 md:px-5 md:py-2';
+// アリーナ上下の帯は羊皮紙
+const STRIP = 'parchment-panel relative z-10 flex flex-wrap items-center gap-2 px-3 py-1 md:px-5 md:py-2';
 
 export function Arena({
   hero,
@@ -285,13 +301,13 @@ export function Arena({
   }, [anim.heroHit]);
 
   return (
-    <div ref={root} className="rpg-panel overflow-hidden rounded-lg">
-      <div className={`${STRIP} justify-between border-b-2 border-line`}>
-        <p className="rounded border-2 border-line-strong bg-surface-raised px-3 font-bold tabular-nums">{stageText}</p>
+    <div ref={root} className="rpg-panel overflow-hidden">
+      <div className={`${STRIP} justify-between border-b-2 border-line-strong`}>
+        <p className="border-2 border-line-strong bg-surface-raised px-3 font-bold tabular-nums">{stageText}</p>
         {center}
         {pause}
       </div>
-      <div className="relative flex items-end gap-2 px-3 pt-2 pb-2 md:px-4 md:pt-3 md:pb-4">
+      <div className="arena-stage flex min-h-36 items-stretch gap-2 px-3 pt-1.5 pb-3 md:px-4 md:pt-3 md:pb-5">
         <StageBackdrop />
         <Fighter
           {...hero}
@@ -319,7 +335,7 @@ export function Arena({
         </Fighter>
         {anim.heroHit > 0 && <div key={anim.heroHit} className="edge-flash pointer-events-none absolute inset-0 z-20" aria-hidden />}
       </div>
-      {bottom && <div className={`${STRIP} border-t-2 border-line`}>{bottom}</div>}
+      {bottom && <div className={`${STRIP} border-t-2 border-line-strong`}>{bottom}</div>}
     </div>
   );
 }

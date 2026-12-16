@@ -7,11 +7,11 @@ import { formatNumber } from '../engine/scaling';
 import type { Messages } from '../i18n';
 import { DAILY_SHARD_CAP } from '../storage/persistence';
 import type { AppStorage } from '../types/settings';
-import { RarityBadge, rarityClass } from './ui';
+import { Bar, RarityBadge, rarityClass } from './ui';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-3 rounded-lg border border-line bg-surface p-4">
+    <section className="space-y-3 rounded-[2px] border border-line bg-surface p-4">
       <h2 className="text-lg font-bold">{title}</h2>
       {children}
     </section>
@@ -48,10 +48,21 @@ export function StatsView({ t, data }: { t: Messages; data: AppStorage }) {
   return (
     <div className="space-y-4">
       <Section title={t.stats.hero}>
+        <div className="space-y-1.5 rounded-[2px] border border-line bg-surface-raised/60 p-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
+            <span className="font-bold">
+              {t.heroName} {t.level}
+              {hero.level}
+            </span>
+            <span className="text-sm text-fg-muted">
+              {t.stats.nextLevel} XP {formatNumber(hero.xp)}/{formatNumber(hero.xpToNext)}
+            </span>
+          </div>
+          <Bar value={hero.xp} max={hero.xpToNext} label={`${t.stats.nextLevel} XP`} color="bg-gold" />
+          <p className="text-sm text-fg-muted">{t.stats.levelBonus}</p>
+        </div>
         <Items
           rows={[
-            [t.level, hero.level],
-            ['XP', `${formatNumber(hero.xp)}/${formatNumber(hero.xpToNext)}`],
             [t.hp, formatNumber(stats.maxHp)],
             [t.atk, formatNumber(stats.atk)],
             [t.def, formatNumber(stats.def)],

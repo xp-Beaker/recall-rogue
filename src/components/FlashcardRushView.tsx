@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { playSound } from '../engine/audio';
 import { isCorrectAnswer } from '../engine/answer';
-import { CARD_LOCK_MS, createRushBattle, IDLE_LIMIT_MS, rushReducer, type RushAction } from '../engine/flashcardBattle';
+import { CARD_LOCK_MS, createRushBattle, rushReducer, type RushAction } from '../engine/flashcardBattle';
 import { sortByPriority } from '../engine/fsrs';
 import { getHeroStats } from '../engine/heroStats';
 import { shuffle } from '../engine/rng';
@@ -200,12 +200,6 @@ function RushBattle({
         }}
       />
 
-      {state.idleMs >= IDLE_LIMIT_MS && !state.paused && state.phase === 'fighting' && (
-        <p className="rounded border-2 border-shard p-3 text-center" role="status">
-          ⏸ {t.idleNotice}
-        </p>
-      )}
-
       {/* 一時停止中も解説は読める。ただし今の問題と同じカードなら隠す */}
       {missed && (!state.paused || missed.id !== card?.id) && (
         <div className="space-y-2 rounded border border-gold p-3">
@@ -236,7 +230,7 @@ function RushBattle({
         card && (
           <section
             key={state.turn}
-            className="anim-fade rpg-panel space-y-3 rounded-lg p-4"
+            className="anim-fade rpg-panel parchment-panel space-y-3 p-3 sm:p-4"
             style={{ animationDuration: `${CARD_LOCK_MS}ms` }}
           >
             <p className="text-lg font-bold">{card.prompt}</p>

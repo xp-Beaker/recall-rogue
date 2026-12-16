@@ -1,43 +1,42 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AWAY_RESET_MS,
-  BREAK_AFTER_MS,
-  createSession,
-  SNOOZE_MS,
-  snooze,
-  tickSession,
-  type UsageSession,
+  createPomodoro,
+  formatTimer,
+  POMODORO_PRESETS,
+  resetPomodoro,
+  setPomodoroPreset,
+  switchPomodoroPhase,
+  tickPomodoro,
+  togglePomodoro,
 } from '../src/engine/wellbeing';
 
-// 1秒ごとにtickを重ねる
-const advance = (s: UsageSession, ms: number, visible = true) => {
-  let next = s;
-  for (let t = 0; t < ms; t += 1000) next = tickSession(next, next.last + 1000, visible);
-  return next;
-};
+describe('pomodoro timer', () => {
+  it('starts paused at 25:00 focus and counts down only while running', () => {
+    const s0 = createPomodoro();
+    expect(s0.running).toBe(false);
+    expect(formatTimer(s0.remainingMs)).toBe('25:00');
+    expect(tickPomodoro(s0, 10_000)).toBe(s0);
 
-describe('wellbeing session', () => {
-  it('reaches the break threshold after 25 continuous minutes', () => {
-    const almost = advance(createSession(0), BREAK_AFTER_MS - 1000);
-    expect(almost.activeMs).toBeLessThan(BREAK_AFTER_MS);
-    expect(advance(almost, 1000).activeMs).toBe(BREAK_AFTER_MS);
+    const s1 = tickPomodoro(togglePomodoro(s0), 61_000);
+    expect(formatTimer(s1.remainingMs)).toBe('23:59');
   });
 
-  it('keeps the time across a short absence', () => {
-    const active = advance(createSession(0), 60_000);
-    const back = advance(advance(active, AWAY_RESET_MS - 1000, false), 1000);
-    expect(back.activeMs).toBe(61_000);
+  it('transitions from focus to break on completion and increments completed cycles', () => {
+    const running = togglePomodoro(createPomodoro());
+    const done = tickPomodoro(running, 25 * 60_000);
+    expect(done.phase).toBe('break');
+    expect(done.running).toBe(false);
+    expect(done.completedCycles).toBe(1);
+    expect(done.finishedPhase).toBe('focus');
+    expect(formatTimer(done.remainingMs)).toBe('05:00');
   });
 
-  it('resets after 5 minutes away, including a sleep gap', () => {
-    const active = advance(createSession(0), 60_000);
-    expect(advance(active, AWAY_RESET_MS, false).activeMs).toBe(0);
-    expect(tickSession(active, active.last + AWAY_RESET_MS, true).activeMs).toBe(0);
-  });
-
-  it('reminds again 5 minutes after snoozing', () => {
-    const snoozed = snooze(advance(createSession(0), BREAK_AFTER_MS));
-    expect(advance(snoozed, SNOOZE_MS - 1000).activeMs).toBeLessThan(BREAK_AFTER_MS);
-    expect(advance(snoozed, SNOOZE_MS).activeMs).toBe(BREAK_AFTER_MS);
+  it('supports switching phase, resetting, and changing presets', () => {
+    const s = setPomodoroPreset(createPomodoro(), POMODORO_PRESETS[1]!);
+    expect(formatTimer(s.remainingMs)).toBe('50:00');
+    const brk = switchPomodoroPhase(s, 'break');
+    expect(formatTimer(brk.remainingMs)).toBe('10:00');
+    const ticked = tickPomodoro(togglePomodoro(brk), 30_000);
+    expect(formatTimer(resetPomodoro(ticked).remainingMs)).toBe('10:00');
   });
 });

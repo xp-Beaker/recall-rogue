@@ -8,12 +8,11 @@ import type { EffectiveStats } from './heroStats';
 import { FLASHCARD_XP } from './rewards';
 import { nextRandom } from './rng';
 
-export const ATTACK_INTERVAL_MS = 1600;
 export const CARD_LOCK_MS = 300;
 export const COMBO_STEP = 0.05;
 export const CHARGE_PER_ANSWER = 25;
 export const WAVE_HEAL_PCT = 0.3;
-export const IDLE_LIMIT_MS = 10_000; // これ以上無回答ならヒーローの自動攻撃だけ止める
+export const ENEMY_COUNTER_MULT = 1.6; // 1問ごとの反撃係数（旧1.6秒自動攻撃の約1.6回分相当）
 
 export interface RushCard {
   id: string;
@@ -33,8 +32,6 @@ export interface RushState {
   turn: number; // 出題のたびに増える（選択肢の並べ替えや入力欄の初期化に使う）
   flipped: boolean;
   lockMs: number;
-  attackMs: number;
-  idleMs: number; // 最後にめくるか回答してからの時間
   combo: number;
   charge: number;
   answers: number; // 報酬対象の回答数（雷撃の発動に使う）
@@ -79,8 +76,6 @@ export function createRushBattle(options: {
     turn: 0,
     flipped: false,
     lockMs: CARD_LOCK_MS,
-    attackMs: 0,
-    idleMs: 0,
     combo: 0,
     charge: 0,
     answers: 0,
@@ -125,7 +120,6 @@ function settle(s: RushState): void {
       );
     } else {
       s.wave += 1;
-      s.attackMs = 0;
       s.hp = Math.min(s.stats.maxHp, s.hp + Math.round(s.stats.maxHp * WAVE_HEAL_PCT));
     }
   }
@@ -154,17 +148,9 @@ function fireBurst(s: RushState): void {
   settle(s);
 }
 
-function autoAttack(s: RushState, idle: boolean): void {
-  if (!idle) {
-    const hit = rollCrit(s, s.stats.atk);
-    hitEnemy(s, hit.amount);
-    s.fx.push({ kind: 'heroAttack', ...hit });
-    if (s.enemyHp[s.wave]! <= 0) {
-      settle(s);
-      return;
-    }
-  }
-  const raw = s.waves[s.wave]!.atk * s.stats.enemyAtkMultiplier - s.stats.def * 0.6;
+// 回答後に敵が生き残っていれば1回反撃する
+function counterAttack(s: RushState): void {
+  const raw = s.waves[s.wave]!.atk * ENEMY_COUNTER_MULT * s.stats.enemyAtkMultiplier - s.stats.def * 0.6;
   const damage = Math.max(1, Math.round(raw));
   const blocked = Math.min(s.shield, damage);
   s.shield -= blocked;
@@ -184,15 +170,16 @@ function answer(s: RushState, grade: ReviewGrade, rewarded: boolean, again: bool
   s.turn += 1;
   s.flipped = false;
   s.lockMs = CARD_LOCK_MS;
-  s.idleMs = 0;
 
   if (!rewarded) {
     const shield = Math.round(s.stats.def * 2);
     s.shield += shield;
     s.combo = 0;
     s.fx.push({ kind: 'shield', amount: shield });
+    counterAttack(s);
     return;
   }
+  const waveBefore = s.wave;
   const hit = rollCrit(s, s.stats.atk * s.stats.strikeMultiplier * (1 + s.combo));
   hitEnemy(s, hit.amount);
   s.fx.push({ kind: 'strike', ...hit });
@@ -207,6 +194,8 @@ function answer(s: RushState, grade: ReviewGrade, rewarded: boolean, again: bool
   }
   settle(s);
   if (s.phase === 'fighting' && s.autoBurst && s.charge >= 100) fireBurst(s);
+  // 同じ敵が生き残っていれば反撃（この回答で倒した敵は反撃しない）
+  if (s.phase === 'fighting' && s.wave === waveBefore) counterAttack(s);
 }
 
 // 無視する操作では同じオブジェクトを返す
@@ -220,19 +209,12 @@ export function rushReducer(state: RushState, action: RushAction): RushState {
 
   switch (action.type) {
     case 'tick':
+      if (s.lockMs <= 0) return state;
       s.lockMs = Math.max(0, s.lockMs - action.dt);
-      s.attackMs += action.dt;
-      s.idleMs += action.dt;
-      while (s.phase === 'fighting' && s.attackMs >= ATTACK_INTERVAL_MS) {
-        s.attackMs -= ATTACK_INTERVAL_MS;
-        // attackMsの余りを引くと、この攻撃が起きた時点の無回答時間になる
-        autoAttack(s, s.idleMs - s.attackMs >= IDLE_LIMIT_MS);
-      }
       return s;
     case 'flip':
       if (!ready || mode !== 'self-grade' || s.flipped) return state;
       s.flipped = true;
-      s.idleMs = 0;
       return s;
     case 'grade':
       if (!ready || mode !== 'self-grade' || !s.flipped) return state;

@@ -1,3 +1,4 @@
+import { Timer } from 'lucide-react';
 import { summarizeRetention } from '../engine/fsrs';
 import type { Messages } from '../i18n';
 import { DAILY_SHARD_CAP } from '../storage/persistence';
@@ -11,6 +12,7 @@ export function HomeView({
   onDeck,
   onStart,
   onForge,
+  onPomodoro,
 }: {
   t: Messages;
   data: AppStorage;
@@ -18,6 +20,7 @@ export function HomeView({
   onDeck: (id: string) => void;
   onStart: (mode: 'rush' | 'siege') => void;
   onForge: () => void;
+  onPomodoro: () => void;
 }) {
   const now = new Date();
   const cards = data.cards.filter((c) => deckId === 'all' || c.deckId === deckId);
@@ -25,19 +28,13 @@ export function HomeView({
   const problems = cards.filter((c) => c.cardType === 'problem');
   const { hero } = data;
   const modes = [
-    { id: 'rush', title: t.rushTitle, body: t.rushDescription, label: t.dueFlashcards, list: flashcards, empty: t.noFlashcards },
-    { id: 'siege', title: t.siegeTitle, body: t.siegeDescription, label: t.dueProblems, list: problems, empty: t.noProblems },
+    { id: 'rush', title: t.rushTitle, label: t.dueFlashcards, list: flashcards, empty: t.noFlashcards },
+    { id: 'siege', title: t.siegeTitle, label: t.dueProblems, list: problems, empty: t.noProblems },
   ] as const;
   const summaries = modes.map((mode) => summarizeRetention(mode.list, now));
 
-  // 次にやることは1つだけ目立たせる。復習待ちが多い方、同数なら既定のFlashcard Rush（カードが無ければもう一方）
-  const [rush, siege] = summaries;
-  const siegeFirst = modes[0].list.length === 0 ? modes[1].list.length > 0 : siege!.dueCount > rush!.dueCount;
-  const primaryId = siegeFirst ? 'siege' : 'rush';
-
   return (
     <div className="space-y-3 md:space-y-4">
-      <p className="max-w-[35em] text-fg-muted">{t.tagline}</p>
       <div className="space-y-1 md:space-y-2">
         <p className="tabular-nums">
           {t.todayShards} {hero.dailyShardsEarned}/{DAILY_SHARD_CAP} ・ {t.reserveShards} {hero.reserveShards}
@@ -59,17 +56,17 @@ export function HomeView({
         {modes.map((mode, i) => {
           const summary = summaries[i]!;
           return (
-            <section key={mode.id} className="rpg-panel flex flex-col gap-3 rounded-lg p-4 sm:gap-4 sm:p-5">
+            <section key={mode.id} className="rpg-panel flex flex-col gap-3 p-3 sm:gap-4 sm:p-4">
               <div className="space-y-2">
-                <h2 className="text-lg font-bold">{mode.title}</h2>
-                <p className="text-fg-muted">{mode.body}</p>
+                <h2 className="brand text-lg">{mode.title}</h2>
+                <span aria-hidden className="divider-gold" />
                 <p className="tabular-nums">
                   {mode.label} {summary.dueCount} ・ {t.newCards} {summary.newCount}
                 </p>
                 {mode.list.length === 0 && <p className="text-fg-muted">{mode.empty}</p>}
               </div>
               <Button
-                primary={mode.id === primaryId}
+                primary
                 className="mt-auto w-full sm:w-auto sm:self-start"
                 aria-label={`${mode.title} ${t.start}`}
                 disabled={mode.list.length === 0}
@@ -81,9 +78,15 @@ export function HomeView({
           );
         })}
       </div>
-      <Button className="w-full sm:w-auto" onClick={onForge}>
-        {t.openForge}
-      </Button>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+        <Button className="w-full sm:w-auto" onClick={onForge}>
+          {t.openForge}
+        </Button>
+        <Button className="w-full sm:w-auto" onClick={onPomodoro}>
+          <Timer aria-hidden className="size-4" />
+          {t.pomodoro.title}
+        </Button>
+      </div>
     </div>
   );
 }

@@ -14,8 +14,8 @@ const ICONS: Record<Tab, LucideIcon> = {
 // 現在地は色に加えて、上部のバー・太字ラベル・塗りつぶしアイコンで示す
 export function BottomNav({ t, tab, onTab }: { t: Messages; tab: Tab; onTab: (tab: Tab) => void }) {
   return (
-    <nav aria-label={t.primaryNav} className="bottom-nav fixed inset-x-0 bottom-0 border-t-2 border-line-strong bg-surface md:hidden">
-      <ul className="grid grid-cols-5">
+    <nav aria-label={t.primaryNav} className="bottom-nav fixed inset-x-0 bottom-0 md:hidden">
+      <ul className="grid grid-cols-5 gap-0.5 px-1 py-1">
         {TABS.map((id) => {
           const Icon = ICONS[id];
           const active = tab === id;
@@ -26,12 +26,11 @@ export function BottomNav({ t, tab, onTab }: { t: Messages; tab: Tab; onTab: (ta
                 aria-current={active ? 'page' : undefined}
                 aria-label={t.tabs[id]}
                 onClick={() => onTab(id)}
-                className={`relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 py-1.5 leading-none active:bg-surface-raised ${
-                  active ? 'font-bold text-accent-text' : 'text-fg-muted'
+                className={`nav-tab flex min-h-12 w-full flex-col items-center justify-center gap-0.5 px-0 py-0 leading-none ${
+                  active ? 'font-bold' : ''
                 }`}
               >
-                {active && <span aria-hidden className="absolute inset-x-3 top-0 h-1 rounded-b bg-accent-text" />}
-                <Icon aria-hidden className={`size-6 ${active ? 'fill-current/25' : ''}`} strokeWidth={active ? 2.5 : 2} />
+                <Icon aria-hidden className={`size-5 ${active ? 'fill-current/25' : ''}`} strokeWidth={active ? 2.5 : 2} />
                 <span className="max-w-full truncate text-sm">{t.tabsShort[id]}</span>
               </button>
             </li>

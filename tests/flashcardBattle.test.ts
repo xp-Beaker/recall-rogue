@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ATTACK_INTERVAL_MS,
-  createRushBattle,
-  IDLE_LIMIT_MS,
-  rushReducer,
-  type RushAction,
-  type RushState,
-} from '../src/engine/flashcardBattle';
+import { createRushBattle, rushReducer, type RushAction, type RushState } from '../src/engine/flashcardBattle';
 import { buyUpgrade } from '../src/engine/forge';
 import { getHeroStats } from '../src/engine/heroStats';
 import { applyBattleEvents } from '../src/engine/progression';
@@ -54,7 +47,9 @@ describe('flashcard rush', () => {
       seed: 1,
     });
     const next = run(s, wait, { type: 'judge', correct: false });
-    expect(next.shield).toBe(10);
+    // シールド10を貼った直後にスライムの反撃（6*1.6 - 3 = 7）を吸収し、残りシールド3・HP無傷
+    expect(next.shield).toBe(3);
+    expect(next.hp).toBe(s.hp);
     expect(next.charge).toBe(0);
     expect(next.events).toEqual([{ type: 'review', cardId: 'q', grade: 'again', rewarded: false }]);
   });
@@ -81,52 +76,43 @@ describe('flashcard rush', () => {
   });
 
   it('pays a chest, unlocks the next stage and drops twin chests', () => {
-    const tick: RushAction = { type: 'tick', dt: 1600 };
     const s0 = start({ weaponTier: 20, relicLevels: { twin_chest_key: 3 } });
-    const s = run(s0, tick, tick, tick);
+    const s = run(s0, ...good, ...good, ...good);
     expect(s.phase).toBe('victory');
     expect(s.drops).toHaveLength(2);
-    expect(s.events.map((e) => e.type)).toEqual(['gold', 'xp', 'chest', 'stageCleared', 'runEnded']);
+    expect(s.events.map((e) => e.type)).toEqual(['review', 'gold', 'xp', 'chest', 'stageCleared', 'runEnded']);
   });
 
-  it('stops the hero auto attack after 10s without input, so stage 1 cannot be idled through', () => {
-    let s = start();
-    let lastHeroAttackMs = 0;
-    for (let t = 100; s.phase === 'fighting' && t <= 600_000; t += 100) {
-      s = rushReducer(s, { type: 'tick', dt: 100 });
-      if (s.fx.some((f) => f.kind === 'heroAttack')) lastHeroAttackMs = t;
-    }
-    expect(lastHeroAttackMs).toBeGreaterThan(0);
-    expect(lastHeroAttackMs).toBeLessThan(IDLE_LIMIT_MS);
-    expect(s.phase).toBe('defeat');
+  it('never attacks or takes damage from idle time alone', () => {
+    const s0 = start();
+    const afterLock = run(s0, wait);
+    const idled = run(afterLock, { type: 'tick', dt: 60_000 });
+    expect(idled).toBe(afterLock);
+    expect(idled.hp).toBe(s0.hp);
+    expect(idled.enemyHp).toEqual(s0.enemyHp);
   });
 
-  it('resumes the auto attack after a flip or an answer', () => {
-    const attack: RushAction = { type: 'tick', dt: ATTACK_INTERVAL_MS };
-    let idle = start();
-    while (idle.idleMs < IDLE_LIMIT_MS + ATTACK_INTERVAL_MS) idle = rushReducer(idle, attack);
-    expect(idle.phase).toBe('fighting');
-    expect(idle.fx.some((f) => f.kind === 'heroAttack')).toBe(false);
+  it('strikes on answer and triggers enemy counter only when the enemy survives', () => {
+    const s1 = run(start(), ...good);
+    expect(s1.fx.some((f) => f.kind === 'strike')).toBe(true);
+    expect(s1.fx.some((f) => f.kind === 'enemyAttack')).toBe(true);
+    expect(s1.hp).toBeLessThan(s1.stats.maxHp);
 
-    const flipped = rushReducer(idle, { type: 'flip' });
-    const answered = rushReducer(flipped, { type: 'grade', grade: 'good' });
-    for (const resumed of [flipped, answered]) {
-      expect(resumed.idleMs).toBe(0);
-      expect(rushReducer(resumed, attack).fx.some((f) => f.kind === 'heroAttack')).toBe(true);
-    }
+    // 1撃で倒せる火力なら反撃を受けない
+    const oneShot = run(start({ weaponTier: 20 }), ...good);
+    expect(oneShot.wave).toBe(1);
+    expect(oneShot.fx.some((f) => f.kind === 'enemyAttack')).toBe(false);
+    expect(oneShot.hp).toBe(oneShot.stats.maxHp);
   });
 
-  // PLANの「Stage1～10は獲得Goldを全額強化へ回せば1回で突破できる」を確かめる
+  // Stage1～10は獲得Goldを全額強化へ回せば1回で突破でき、Stage11以降は周回が必要になるバランスを確かめる
   it('clears stages 1-10 in one try each when all gold goes into the forge', () => {
     const now = new Date(2026, 11, 14);
     let data: AppStorage = createDefaultStorage({ now, language: 'en' });
     for (let stage = 1; stage <= 10; stage += 1) {
       let s = createRushBattle({ stage, stats: getHeroStats(data.hero), cards, seed: stage * 7 });
-      // 3秒に1回答える想定
-      for (let t = 1; s.phase === 'fighting' && t < 3000; t += 1) {
-        const actions: RushAction[] = [{ type: 'tick', dt: 100 }];
-        if (t % 30 === 0) actions.push({ type: 'flip' }, { type: 'grade', grade: 'good' });
-        for (const action of actions) {
+      for (let q = 0; s.phase === 'fighting' && q < 60; q += 1) {
+        for (const action of good) {
           const next = rushReducer(s, action);
           if (next !== s) data = applyBattleEvents(data, next.events, now);
           s = next;

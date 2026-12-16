@@ -14,24 +14,24 @@
  *   --danger / --ok                     : 敵HP・被ダメージ／味方HP・回復
  */
 
-/* ダーク（既定）: 夜の書斎・黒曜石。暖色のニュートラルに鍛冶場の琥珀 */
+/* ダーク（既定）: 深い木炭ブラウンとアンティークゴールド。羊皮紙パネルは .parchment-panel で局所的に明るくする */
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #121110;
-  --surface: #1c1917;
-  --surface-raised: #292524;
-  --line: #44403c;
-  --line-strong: #78716c;
-  --fg: #f5f0e8;
-  --fg-muted: #b3aaa0;
-  --accent: #ea8c2e;
-  --accent-fg: #121110;
-  --accent-text: #f0a04b;
+  --bg: #15110d;
+  --surface: #211a14;
+  --surface-raised: #2d241b;
+  --line: #4d3d2a;
+  --line-strong: #a08358;
+  --fg: #f4e9d2;
+  --fg-muted: #c4b599;
+  --accent: #e8b04a;
+  --accent-fg: #1c1108;
+  --accent-text: #f2c466;
   --gold: #f2c14e;
-  --shard: #6fd0d4;
-  --danger: #f2766b;
-  --ok: #7dc98a;
+  --shard: #6fe0e8;
+  --danger: #f2796c;
+  --ok: #7fd08c;
   --r-common: #a8a29e;
   --r-rare: #5aa9e6;
   --r-epic: #e0679f;
@@ -131,6 +131,9 @@ html[lang='ja'] {
 
 body {
   @apply bg-bg text-fg;
+  /* 中世の幾何学紋様（八角の魔法陣）。うっすら敷くだけで、高コントラストでは消す */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none' stroke='%23c9a35a' stroke-opacity='0.07' stroke-width='1'%3E%3Ccircle cx='60' cy='60' r='44'/%3E%3Ccircle cx='60' cy='60' r='30'/%3E%3Cpath d='M60 16 L104 60 L60 104 L16 60 Z'/%3E%3Cpath d='M29 29 L91 29 L91 91 L29 91 Z'/%3E%3Cpath d='M0 0 L12 12 M120 0 L108 12 M0 120 L12 108 M120 120 L108 108'/%3E%3C/svg%3E");
+  background-attachment: fixed;
   min-height: 100vh;
   min-height: 100svh; /* アドレスバーの開閉でガタつかせない */
   font-size: 1rem;
@@ -140,6 +143,10 @@ body {
   overflow-wrap: anywhere;
   word-break: normal;
   line-break: strict;
+}
+
+:root[data-contrast='high'] body {
+  background-image: none;
 }
 
 /* 固定ヘッダーに見出し・入力欄が隠れないようにする */
@@ -237,7 +244,7 @@ body:has(dialog[open]) {
     max-width: 100%;
     max-height: 85vh;
     max-height: 85svh;
-    border-radius: 1rem 1rem 0 0;
+    border-radius: 0.5rem 0.5rem 0 0;
     animation: sheet-up 0.28s var(--ease);
   }
   .modal-center {
@@ -245,7 +252,7 @@ body:has(dialog[open]) {
     width: min(400px, calc(100vw - 32px));
     max-height: 80vh;
     max-height: min(80svh, calc(100svh - 120px));
-    border-radius: 0.5rem;
+    border-radius: 2px;
   }
   .modal-sheet .modal-handle,
   .modal-drawer .modal-handle {
@@ -279,7 +286,7 @@ body:has(dialog[open]) {
     margin: auto;
     width: min(36rem, calc(100vw - 2rem));
     max-height: 90vh;
-    border-radius: 0.5rem;
+    border-radius: 2px;
   }
   .modal-drawer {
     margin: 0 0 0 auto;
@@ -337,79 +344,306 @@ body:has(dialog[open]) {
 .anim-fade { animation: fade 0.3s linear; }
 .anim-pop { animation: pop 0.25s var(--ease); }
 
-/* ===== 立体RPGパネル: 二重枠・コーナーアクセント・内側の影 ===== */
+/* ===== アンティークゴールドの装飾枠（Kenney Fantasy UI Borders, CC0）===== */
 .rpg-panel {
-  border: 2px solid var(--line-strong);
+  --frame: 12px;
+  border: var(--frame) solid transparent;
+  border-image: url('/assets/ui/border-gold.png') 32 / var(--frame) round;
   background: var(--surface);
-  box-shadow:
-    inset 0 0 0 3px var(--surface),
-    inset 0 0 0 4px var(--line),
-    inset 0 2px 8px rgb(0 0 0 / 0.45);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
 }
-.rpg-panel:not(dialog) {
-  position: relative;
-}
-.rpg-panel::before,
-.rpg-panel::after {
-  content: '';
-  position: absolute;
-  inline-size: 12px;
-  block-size: 12px;
-  border: 3px solid var(--accent-text);
-  pointer-events: none;
-}
-.rpg-panel::before {
-  inset-block-start: 5px;
-  inset-inline-start: 5px;
-  border-inline-end: 0;
-  border-block-end: 0;
-}
-.rpg-panel::after {
-  inset-block-end: 5px;
-  inset-inline-end: 5px;
-  border-inline-start: 0;
-  border-block-start: 0;
-}
-/* dialogはスクロールするので四隅の飾りを出さない */
-dialog.rpg-panel::before,
-dialog.rpg-panel::after {
-  display: none;
+@media (min-width: 40rem) {
+  .rpg-panel {
+    --frame: 14px;
+  }
 }
 :root[data-theme='light'] .rpg-panel {
-  box-shadow:
-    inset 0 0 0 3px var(--surface),
-    inset 0 0 0 4px var(--line),
-    inset 0 2px 6px rgb(60 40 10 / 0.18);
+  box-shadow: 0 3px 10px rgb(60 40 10 / 0.2);
 }
-/* 高コントラストは影を消し、太い単色枠に任せる */
-:root[data-contrast='high'] .rpg-panel {
-  border-width: 3px;
-  box-shadow: none;
+.divider-gold {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 0.75rem;
+  margin-block: 0.125rem;
 }
-:root[data-contrast='high'] button {
-  box-shadow: none;
+.divider-gold::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  block-size: 1px;
+  background: linear-gradient(90deg, transparent, #a88346 18%, #d7b46a 50%, #a88346 82%, transparent);
+}
+.divider-gold::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+  inline-size: 6px;
+  block-size: 6px;
+  background: #d7b46a;
+  transform: translate(-50%, -50%) rotate(45deg);
 }
 
-/* ===== 押し込める立体ボタン ===== */
+/* ===== 羊皮紙パネル: 問題カード・アリーナの上下の帯。文字と部品の色は羊皮紙用に組み替える ===== */
+.parchment-panel {
+  --surface: #efe2c6;
+  --surface-raised: #dfd0ad;
+  --bg: #efe2c6;
+  --line: #b39a6a;
+  --line-strong: #6b5232;
+  --fg: #231a12;
+  --fg-muted: #4a3a28;
+  --accent-text: #7a4208;
+  --gold: #6d4a00;
+  --shard: #0a6168;
+  --danger: #a3261c;
+  --ok: #1d6433;
+  color: var(--fg);
+  background: linear-gradient(180deg, #efe2c6 0%, #e5d6b4 60%, #dfd0ad 100%);
+}
+:root[data-contrast='high'] .rpg-panel,
+:root[data-contrast='high'] .parchment-panel {
+  border: 3px solid #fff;
+  border-image: none;
+  box-shadow: none;
+  background: #000;
+  color: #fff;
+}
+:root[data-contrast='high'] .parchment-panel {
+  --surface: #000000;
+  --surface-raised: #1a1a1a;
+  --bg: #000000;
+  --line: #ffffff;
+  --line-strong: #ffffff;
+  --fg: #ffffff;
+  --fg-muted: #e6e6e6;
+  --accent-text: #ffd24d;
+  --gold: #ffe066;
+  --shard: #9be7ff;
+  --danger: #ff9e9e;
+  --ok: #8dffc4;
+}
+:root[data-contrast='high'] .divider-gold {
+  display: none;
+}
+
+/* ===== ブロンズの立体ボタン（既定）／金色のprimary／押下中 ===== */
+@layer components {
+  /* 既定の余白。px-2 などのユーティリティで上書きできるよう components 層に置く */
+  .btn-bevel {
+    padding: 0.25rem 0.75rem;
+  }
+}
+.rpg-panel {
+  border-radius: 0;
+}
 .btn-bevel {
-  border-block-end-width: 4px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
-  transition-property: background-color, border-color, color, opacity, transform;
+  border: 2px solid #9e7840;
+  border-radius: 2px;
+  background: radial-gradient(ellipse at 50% 30%, #6d4d2c 0%, #4e351d 68%, #3c2815 100%);
+  color: #fff6e2;
+  font-weight: 700;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.6);
+  box-shadow:
+    inset 0 0 0 1px rgb(235 198 125 / 0.28),
+    inset 0 1px 0 rgb(255 235 185 / 0.2),
+    0 2px 4px rgb(0 0 0 / 0.55);
+  transition-property: background-color, border-color, color, opacity, transform, filter;
+}
+@media (hover: hover) {
+  .btn-bevel:enabled:hover {
+    filter: brightness(1.12);
+  }
 }
 .btn-bevel:enabled:active {
-  transform: translateY(2px);
-  border-block-end-width: 2px;
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.55);
+}
+.btn-bevel:disabled {
+  filter: grayscale(0.5);
+}
+.btn-primary,
+.btn-bevel[aria-pressed='true'] {
+  position: relative;
+  border-color: #f0ca72;
+  border-radius: 3px;
+  background: radial-gradient(ellipse at 50% 35%, #f9df8c 0%, #df9f38 62%, #b97820 100%);
+  color: #1c1108;
+  text-shadow: 0 1px 0 rgb(255 245 200 / 0.45);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 245 200 / 0.55),
+    0 0 14px rgb(235 180 65 / 0.38),
+    0 2px 4px rgb(0 0 0 / 0.55);
+}
+.btn-primary::before,
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inline-size: 6px;
+  block-size: 6px;
+  background: #fff3c4;
+  border: 1px solid #8a5b18;
+  transform: translateY(-50%) rotate(45deg);
+  pointer-events: none;
+}
+.btn-primary::before {
+  inset-inline-start: 8px;
+}
+.btn-primary::after {
+  inset-inline-end: 8px;
+}
+.btn-primary {
+  padding-inline: 1.5rem;
+}
+:root[data-contrast='high'] .btn-bevel {
+  border: 2px solid #fff;
+  border-image: none;
+  background: #000;
+  color: #fff;
+  text-shadow: none;
+  box-shadow: none;
+  filter: none;
+}
+:root[data-contrast='high'] .btn-primary,
+:root[data-contrast='high'] .btn-bevel[aria-pressed='true'] {
+  background: #ffd24d;
+  border-color: #fff;
+  color: #000;
 }
 
-/* ===== 2層Ghost HPバー ===== */
+/* ===== ヘッダー・ボトムナビ ===== */
+.app-header {
+  background: linear-gradient(180deg, #241b13 0%, var(--bg) 100%);
+  border-block-end: 2px solid var(--line-strong);
+  box-shadow: 0 2px 0 #000, 0 6px 12px rgb(0 0 0 / 0.35);
+}
+.brand {
+  font-family: Georgia, 'Times New Roman', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--gold);
+  text-shadow: 0 1px 0 #000, 0 0 8px rgb(242 193 78 / 0.25);
+}
+.lv-ribbon {
+  display: inline-block;
+  padding: 0 0.55rem 0 0.4rem;
+  background: linear-gradient(180deg, #c8382c, #8e1f17);
+  color: #fff6e2;
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1.4;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%, 5px 50%);
+  padding-inline-start: 0.75rem;
+}
+:root[data-contrast='high'] .app-header {
+  background: #000;
+  box-shadow: none;
+}
+:root[data-contrast='high'] .brand {
+  color: #fff;
+  text-shadow: none;
+}
+.bottom-nav {
+  background: linear-gradient(180deg, #241b13, #15110d);
+  border-block-start: 2px solid var(--line-strong);
+}
+.nav-tab {
+  border: 1.5px solid #6c5230;
+  border-radius: 0;
+  background: #231a12;
+  color: #d9c7a4;
+  box-shadow: inset 0 0 0 1px rgb(215 178 106 / 0.14);
+}
+.nav-tab[aria-current='page'] {
+  border-color: #f0ca72;
+  background: radial-gradient(ellipse at 50% 25%, #8a6420 0%, #5a3f14 75%);
+  color: #fff3d2;
+  box-shadow: 0 0 14px rgb(242 193 78 / 0.45), inset 0 0 0 1px rgb(255 240 190 / 0.35);
+}
+:root[data-contrast='high'] .bottom-nav {
+  background: #000;
+}
+:root[data-contrast='high'] .nav-tab {
+  border: 2px solid #fff;
+  border-image: none;
+  background: #000;
+  color: #fff;
+  box-shadow: none;
+}
+:root[data-contrast='high'] .nav-tab[aria-current='page'] {
+  background: #ffd24d;
+  color: #000;
+}
+
+/* ===== ゲージ: Insight Shards（シアンのクリスタル）・必殺ゲージ ===== */
+.gauge {
+  position: relative;
+  block-size: 18px;
+  border: 2px solid #a08358;
+  border-radius: 1px;
+  background: #130e09;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.7), 0 1px 0 rgb(0 0 0 / 0.5);
+}
+.gauge::before,
+.gauge::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inline-size: 10px;
+  block-size: 10px;
+  margin-block-start: -5px;
+  background: #5ad8e4;
+  border: 2px solid #a08358;
+  transform: rotate(45deg);
+}
+.gauge::before { inset-inline-start: -9px; }
+.gauge::after { inset-inline-end: -9px; }
+.gauge-fill {
+  block-size: 100%;
+  background: linear-gradient(180deg, #e8e0c8, #b49a68);
+  transition: width 0.3s var(--ease);
+}
+.gauge-fill.bg-shard {
+  background: linear-gradient(180deg, #c8fbff 0%, #45cfdc 45%, #138c9e 100%);
+  box-shadow: 0 0 10px #4fe6f2, inset 0 1px 0 rgb(255 255 255 / 0.6);
+}
+.gauge-fill.bg-accent {
+  background: linear-gradient(180deg, #fbe7a4 0%, #e8b64e 50%, #b97d1c 100%);
+  box-shadow: 0 0 8px rgb(242 193 78 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.5);
+}
+.gauge-ready {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+:root[data-contrast='high'] .gauge {
+  border-color: #fff;
+  background: #000;
+  box-shadow: none;
+}
+:root[data-contrast='high'] .gauge::before,
+:root[data-contrast='high'] .gauge::after {
+  display: none;
+}
+:root[data-contrast='high'] .gauge-fill {
+  background: var(--accent);
+  box-shadow: none;
+}
+:root[data-contrast='high'] .gauge-fill.bg-shard {
+  background: var(--shard);
+}
+
+/* ===== 2層Ghost HPバー（立体光沢）===== */
 .hp-bar {
   position: relative;
   block-size: 24px;
   overflow: hidden;
-  border: 2px solid var(--line-strong);
-  border-radius: 4px;
-  background: var(--surface-raised);
-  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.4);
+  border: 2px solid #a08358;
+  border-radius: 1px;
+  background: #130e09;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.7), 0 1px 0 rgb(0 0 0 / 0.5);
 }
 .hp-fill,
 .hp-ghost {
@@ -420,8 +654,20 @@ dialog.rpg-panel::after {
 .hp-fill {
   transition: width 0.15s ease-out;
 }
+.hp-fill.bg-ok {
+  background: linear-gradient(180deg, #7ff08e 0%, #2fae4a 45%, #17782f 100%);
+}
+.hp-fill.bg-danger {
+  background: linear-gradient(180deg, #ff8a7c 0%, #d03a2c 45%, #8e1a12 100%);
+}
+.hp-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 55% 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.05));
+}
 .hp-ghost {
-  background: var(--fg);
+  background: #f4e9d2;
   opacity: 0.75;
   transition: width 0.5s var(--ease) 0.3s;
 }
@@ -444,7 +690,7 @@ dialog.rpg-panel::after {
   position: absolute;
   inset: 0;
   z-index: 2;
-  border: 3px solid var(--danger);
+  border: 3px solid #ff6f61;
   border-radius: 2px;
   pointer-events: none;
   animation: dangerPulse 0.9s ease-in-out infinite alternate;
@@ -453,9 +699,102 @@ dialog.rpg-panel::after {
   from { opacity: 0.2; }
   to { opacity: 1; }
 }
-.gauge-ready {
-  outline: 2px solid var(--accent-text);
-  outline-offset: 2px;
+:root[data-contrast='high'] .hp-bar {
+  border-color: #fff;
+  box-shadow: none;
+  background: #000;
+}
+:root[data-contrast='high'] .hp-fill.bg-ok { background: var(--ok); }
+:root[data-contrast='high'] .hp-fill.bg-danger { background: var(--danger); }
+:root[data-contrast='high'] .hp-fill::after { display: none; }
+:root[data-contrast='high'] .hp-ghost { background: #fff; }
+
+/* ===== アリーナ: 背景画像とピクセルスプライト ===== */
+.arena-stage {
+  /* 画像の上に載るので、テーマに関わらず明るい文字色で固定する */
+  --fg: #fff7e6;
+  --shard: #8ff0f6;
+  position: relative;
+  isolation: isolate;
+  color: var(--fg);
+  background: #15110d;
+}
+.arena-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  pointer-events: none;
+}
+.arena-tag {
+  background: rgb(15 10 6 / 0.72);
+  color: #fff7e6;
+}
+:root[data-contrast='high'] .arena-bg {
+  display: none;
+}
+:root[data-contrast='high'] .arena-stage {
+  --shard: #9be7ff;
+  background: #000;
+  border-block: 2px solid #fff;
+}
+:root[data-contrast='high'] .arena-tag {
+  background: #000;
+  color: #fff;
+  border: 1px solid #fff;
+}
+
+.sprite {
+  --spx: 2; /* 1ドットを何pxで描くか。低いスマホ画面は小さく */
+  --mult: 1;
+  --k: round(calc(var(--spx) * var(--mult)), 1); /* 実際の拡大率は整数に丸め、ドットを崩さない */
+  display: block;
+  flex: none;
+  inline-size: calc(var(--fw) * var(--k) * 1px);
+  block-size: calc(var(--fh) * var(--k) * 1px);
+  background-repeat: no-repeat;
+  background-size: calc(var(--fw) * var(--n) * var(--k) * 1px) 100%;
+  image-rendering: pixelated;
+}
+@media (min-height: 740px), (min-width: 40rem) {
+  .sprite { --spx: 3; }
+}
+@media (min-width: 48rem) and (min-height: 800px) {
+  .sprite { --spx: 4; }
+}
+.sprite-flip {
+  transform: scaleX(-1);
+}
+.sprite-anim {
+  animation: sprite-strip 0.7s steps(var(--n)) infinite;
+}
+.sprite-once {
+  animation: sprite-strip-once 0.5s steps(var(--n)) forwards;
+}
+.sprite-bob {
+  animation: sprite-bob 1.6s ease-in-out infinite alternate;
+}
+@keyframes sprite-strip {
+  to { background-position-x: calc(var(--fw) * var(--n) * var(--k) * -1px); }
+}
+/* 最後のフレームで止める（空きフレームまで進めない） */
+@keyframes sprite-strip-once {
+  to { background-position-x: calc(var(--fw) * (var(--n) - 1) * var(--k) * -1px); }
+}
+@keyframes sprite-bob {
+  from { transform: translateY(-4px); }
+  to { transform: translateY(4px); }
+}
+.coin-icon {
+  display: inline-block;
+  vertical-align: middle;
+  inline-size: calc(6 * 2.5px);
+  block-size: calc(7 * 2.5px);
+  background: url('/assets/sprites/coin.png') 0 0 / 400% 100% no-repeat;
+  image-rendering: pixelated;
 }
 
 /* ===== 戦闘Juice: ダメージ数値 ===== */
@@ -528,24 +867,6 @@ dialog.rpg-panel::after {
   box-shadow: inset 0 0 0 4px var(--danger), inset 0 0 32px var(--danger);
   border-radius: inherit;
   animation: edge-flash 0.35s linear forwards;
-}
-
-/* ===== バトルステージ ===== */
-@keyframes torch-flicker {
-  from { opacity: 0.55; }
-  to { opacity: 0.9; }
-}
-.torch-glow {
-  position: absolute;
-  inline-size: 7rem;
-  block-size: 7rem;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 55%, transparent) 0%, transparent 68%);
-  pointer-events: none;
-  animation: torch-flicker 1.4s ease-in-out infinite alternate;
-}
-:root[data-contrast='high'] .stage-deco {
-  display: none;
 }
 
 /* ===== レア度: 色＋ラベル＋枠＋光彩 ===== */
@@ -626,7 +947,7 @@ dialog.rpg-panel::after {
 .reduce-motion .animate-pulse {
   animation: none;
 }
-.reduce-motion :is(.anim-lunge-right, .anim-lunge-left, .anim-float, .anim-pop, .anim-knock-left, .anim-knock-right, .anim-reveal, .torch-glow) {
+.reduce-motion :is(.anim-lunge-right, .anim-lunge-left, .anim-float, .anim-pop, .anim-knock-left, .anim-knock-right, .anim-reveal, .sprite-anim, .sprite-once, .sprite-bob) {
   animation: none;
 }
 .reduce-motion .rarity-card::after,
@@ -649,7 +970,7 @@ dialog.rpg-panel::after {
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse,
-  :is(.anim-lunge-right, .anim-lunge-left, .anim-float, .anim-pop, .anim-knock-left, .anim-knock-right, .anim-reveal, .torch-glow) {
+  :is(.anim-lunge-right, .anim-lunge-left, .anim-float, .anim-pop, .anim-knock-left, .anim-knock-right, .anim-reveal, .sprite-anim, .sprite-once, .sprite-bob) {
     animation: none;
   }
   .rarity-card::after,

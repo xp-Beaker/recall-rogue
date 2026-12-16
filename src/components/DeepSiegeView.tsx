@@ -254,7 +254,7 @@ function SiegeBattle({
           <section
             key={state.turn}
             hidden={state.paused}
-            className="anim-fade rpg-panel space-y-3 rounded-lg p-4"
+            className="anim-fade rpg-panel parchment-panel space-y-3 p-3 sm:p-4"
             style={{ animationDuration: `${PROBLEM_LOCK_MS / 3}ms` }}
           >
             <p className="text-lg font-bold whitespace-pre-wrap">{card.prompt}</p>
