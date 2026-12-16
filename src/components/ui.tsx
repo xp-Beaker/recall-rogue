@@ -52,11 +52,23 @@ export function Modal({
         if (onClose) onClose();
         else ref.current.showModal();
       }}
-      className={`overflow-y-auto border border-slate-600 bg-slate-900 p-4 text-slate-100 backdrop:bg-black/70 ${
+      className={`overflow-y-auto border border-slate-600 bg-slate-900 px-4 pb-4 text-slate-100 backdrop:bg-black/70 ${
         drawer ? 'my-0 mr-0 ml-auto h-full max-h-full w-[min(24rem,94vw)]' : 'm-auto max-h-[90vh] w-[min(36rem,94vw)] rounded-lg'
       }`}
     >
-      <h2 className="mb-3 text-xl font-bold">{title}</h2>
+      <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-2 border-b border-slate-700 bg-slate-900 pt-4 pb-2">
+        <h2 className="text-xl font-bold">{title}</h2>
+        {onClose && (
+          <button
+            type="button"
+            aria-label="×"
+            onClick={onClose}
+            className="rounded border border-slate-600 px-2.5 py-0.5 text-xl leading-none hover:bg-slate-800"
+          >
+            ×
+          </button>
+        )}
+      </div>
       {children}
     </dialog>
   );

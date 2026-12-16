@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { BURST_SKILLS, HERO_CLASSES } from '../data/classes';
 import { RARITY_ICON, RELICS } from '../data/relics';
-import { buyUpgrade, quoteUpgrade, unlockClass, unlockRelic, unlockSkill, type ForgeKind } from '../engine/forge';
+import { buyUpgrade, getTierCost, quoteUpgrade, unlockClass, unlockRelic, unlockSkill, type ForgeKind } from '../engine/forge';
 import { formatNumber } from '../engine/scaling';
 import type { Messages } from '../i18n';
 import type { HeroState } from '../types/game';
@@ -68,14 +68,22 @@ export function ForgeModal({
       {tab === 'gold' ? (
         <ul className="space-y-2">
           {gold.map(({ kind, name, effect, tier }) => (
-            <Row key={kind} title={`${name}（${t.tier} ${tier}）`} body={effect}>
+            <Row key={kind} title={language === 'ja' ? `${name}（${t.tier} ${tier}）` : `${name} (${t.tier} ${tier})`} body={effect}>
               {([1, 10, 'max'] as const).map((amount) => {
                 const quote = quoteUpgrade(hero, kind, amount);
+                // 買えないときも、次の1段に必要なGoldをグレーで見せる
+                const nextCost = getTierCost(kind, tier);
                 return (
                   <Button key={amount} disabled={quote.count === 0} onClick={() => onChange((h) => buyUpgrade(h, kind, amount))}>
                     <span className="block">{amount === 'max' ? t.max : `+${amount}`}</span>
                     <span className="block text-xs">
-                      {quote.count > 0 ? `+${quote.count} / ${formatNumber(quote.cost)}G` : '—'}
+                      {quote.count > 0 ? (
+                        `+${quote.count} / ${formatNumber(quote.cost)}G`
+                      ) : Number.isFinite(nextCost) ? (
+                        <span className="text-slate-500">{formatNumber(nextCost)} G</span>
+                      ) : (
+                        '—'
+                      )}
                     </span>
                   </Button>
                 );

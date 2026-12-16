@@ -60,11 +60,19 @@ body {
   --color-fuchsia-600: #ff8cff;
   --color-fuchsia-300: #ffb8ff;
 }
-/* 選択中のボタンは黄色地に黒字にする（21:1に近い） */
-:root[data-contrast='high'] button[aria-pressed='true'] {
+/* 選択中のボタン・黄色背景ボタンは黒字にする（21:1に近い） */
+:root[data-contrast='high'] button[aria-pressed='true'],
+:root[data-contrast='high'] .bg-amber-700 {
   background: #ffff00;
   color: #000000;
   border-color: #ffff00;
+  font-weight: 700;
+}
+/* 子要素（span等）の色指定に負けないよう、中の文字も黒に揃える */
+:root[data-contrast='high'] button[aria-pressed='true'] *,
+:root[data-contrast='high'] .bg-amber-700 * {
+  color: #000000;
+  font-weight: 700;
 }
 /* 無効なボタンは薄くせず、破線で区別する */
 :root[data-contrast='high'] button:disabled {

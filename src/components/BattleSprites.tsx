@@ -4,7 +4,7 @@ import { formatNumber } from '../engine/scaling';
 import type { BattleFx } from '../types/battle';
 import { Bar } from './ui';
 
-const svg = 'h-24 w-24 sm:h-32 sm:w-32';
+const svg = 'h-20 w-20 sm:h-24 sm:w-24 [@media(min-height:800px)]:h-32 [@media(min-height:800px)]:w-32';
 
 export function HeroSprite({ classId }: { classId: string }) {
   const color = classId === 'knight' ? '#94a3b8' : classId === 'alchemist' ? '#10b981' : '#6366f1';
@@ -178,7 +178,7 @@ export function Arena({
   hpLabel: string;
 }) {
   return (
-    <div className="flex items-start gap-4 rounded-lg border border-slate-700 bg-slate-900 p-3">
+    <div className="flex items-start gap-4 rounded-lg border border-slate-700 bg-slate-900 p-2">
       <Fighter
         {...hero}
         hpLabel={hpLabel}

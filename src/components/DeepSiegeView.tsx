@@ -64,7 +64,7 @@ export function DeepSiegeView(props: Props) {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
         <StageSelect label={t.stage} value={stage} max={data.hero.maxUnlockedSiegeStage} onChange={start} />
         <div className="flex items-center gap-1" role="group" aria-label={t.timerSpeed}>
@@ -256,7 +256,7 @@ function SiegeBattle({
           <section
             key={state.turn}
             hidden={state.paused}
-            className="anim-fade space-y-3 rounded-lg border border-slate-600 p-4"
+            className="anim-fade space-y-2 rounded-lg border border-slate-600 p-3"
             style={{ animationDuration: `${PROBLEM_LOCK_MS / 3}ms` }}
           >
             <p className="text-lg font-semibold whitespace-pre-wrap">{card.prompt}</p>

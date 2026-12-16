@@ -143,7 +143,7 @@ export function AIGeneratorModal({
         {drafts.length > 0 && (
           <section className="space-y-2">
             <h3 className="font-semibold">{t.ai.preview}</h3>
-            <ul className="space-y-1">
+            <ul className="max-h-[40vh] space-y-1 overflow-y-auto pr-1">
               {drafts.map((draft, i) => (
                 <li key={i} className="rounded border border-slate-700 p-2">
                   <label className="flex items-start gap-2">
@@ -168,14 +168,21 @@ export function AIGeneratorModal({
                 </li>
               ))}
             </ul>
-            <TargetDeckSelect t={t} decks={data.decks} target={target} onChange={setTarget} />
-            <Button primary disabled={chosen.length === 0 || !isTargetReady(target)} onClick={add}>
-              {t.ai.addSelected} ({chosen.length})
-            </Button>
           </section>
         )}
 
-        <Button onClick={onClose}>{t.close}</Button>
+        {/* 生成プレビューだけがスクロールし、操作フッターは常に見える */}
+        <div className="sticky bottom-0 -mx-4 -mb-4 space-y-2 border-t border-slate-700 bg-slate-900 p-3">
+          {drafts.length > 0 && <TargetDeckSelect t={t} decks={data.decks} target={target} onChange={setTarget} />}
+          <div className="flex flex-wrap gap-2">
+            {drafts.length > 0 && (
+              <Button primary disabled={chosen.length === 0 || !isTargetReady(target)} onClick={add}>
+                {t.ai.addSelected} ({chosen.length})
+              </Button>
+            )}
+            <Button onClick={onClose}>{t.close}</Button>
+          </div>
+        </div>
       </div>
     </Modal>
   );

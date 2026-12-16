@@ -57,14 +57,16 @@ export function HomeView({
         {modes.map((mode) => {
           const summary = summarizeRetention(mode.list, now);
           return (
-            <section key={mode.id} className="space-y-2 rounded-lg border border-slate-700 p-4">
-              <h2 className="text-lg font-bold">{mode.title}</h2>
-              <p className="text-sm text-slate-400">{mode.body}</p>
-              <p className="text-sm">
-                {mode.label} {summary.dueCount} ・ {t.newCards} {summary.newCount}
-              </p>
-              {mode.list.length === 0 && <p className="text-sm text-amber-300">{mode.empty}</p>}
-              <Button primary disabled={mode.list.length === 0} onClick={() => onStart(mode.id)}>
+            <section key={mode.id} className="flex flex-col justify-between gap-2 rounded-lg border border-slate-700 p-4">
+              <div className="space-y-2">
+                <h2 className="text-lg font-bold">{mode.title}</h2>
+                <p className="text-sm text-slate-400">{mode.body}</p>
+                <p className="text-sm">
+                  {mode.label} {summary.dueCount} ・ {t.newCards} {summary.newCount}
+                </p>
+                {mode.list.length === 0 && <p className="text-sm text-amber-300">{mode.empty}</p>}
+              </div>
+              <Button primary className="mt-auto self-start" disabled={mode.list.length === 0} onClick={() => onStart(mode.id)}>
                 {t.start}
               </Button>
             </section>
