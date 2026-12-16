@@ -111,7 +111,7 @@ export function ImportExportModal({
                 {t.sep}
                 {t.io.delimiters[DELIMITER_NAMES[result.delimiter] ?? 'other']}
               </p>
-              <div className="max-h-48 overflow-auto rounded border border-line">
+              <div className="max-h-48 overflow-auto overscroll-contain rounded border border-line">
                 <table className="w-full text-left">
                   <thead>
                     <tr>
@@ -132,7 +132,7 @@ export function ImportExportModal({
                 </table>
               </div>
               <TargetDeckSelect t={t} decks={data.decks} target={target} onChange={setTarget} />
-              <Button primary disabled={result.cards.length === 0 || !isTargetReady(target)} onClick={importCards}>
+              <Button primary className="w-full sm:w-auto" disabled={result.cards.length === 0 || !isTargetReady(target)} onClick={importCards}>
                 {t.io.import}
               </Button>
             </>
@@ -141,14 +141,18 @@ export function ImportExportModal({
 
         <section className="space-y-2 border-t border-line pt-4">
           <h3 className="font-bold">{t.io.jsonTitle}</h3>
-          <Button onClick={download}>{t.io.export}</Button>
+          <Button className="w-full sm:w-auto" onClick={download}>
+            {t.io.export}
+          </Button>
           <label className="block">
             {t.io.restore}{' '}
             <input type="file" accept=".json,application/json" className="max-w-full" onChange={(e) => readFile(e, restore)} />
           </label>
         </section>
 
-        <Button onClick={onClose}>{t.close}</Button>
+        <Button className="w-full sm:w-auto" onClick={onClose}>
+          {t.close}
+        </Button>
       </div>
     </Modal>
   );

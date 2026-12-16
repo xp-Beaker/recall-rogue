@@ -34,6 +34,7 @@ export function TargetDeckSelect({
           className={FIELD}
           aria-label={t.decks.newDeck}
           placeholder={t.decks.newDeck}
+          enterKeyHint="done"
           value={target.title}
           onChange={(e) => onChange({ ...target, title: e.target.value })}
         />

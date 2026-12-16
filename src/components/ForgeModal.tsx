@@ -33,7 +33,7 @@ function Row({
         <p className="font-bold">{title}</p>
         <p className="text-fg-muted">{body}</p>
       </div>
-      <div className="flex flex-wrap gap-2">{children}</div>
+      <div className="flex w-full flex-wrap gap-2 *:flex-1 sm:w-auto sm:*:flex-none">{children}</div>
     </li>
   );
 }
@@ -81,7 +81,7 @@ export function ForgeModal({
           {t.shards} {hero.insightShards}
         </span>
       </p>
-      <div className="mb-3 flex flex-wrap gap-2">
+      <div className="mb-3 grid grid-cols-2 gap-2 sm:flex">
         <Button aria-pressed={tab === 'gold'} onClick={() => setTab('gold')}>
           {t.forgeGoldTab}
         </Button>
@@ -160,7 +160,7 @@ export function ForgeModal({
           </ul>
         </div>
       )}
-      <Button className="mt-4" onClick={onClose}>
+      <Button className="mt-4 w-full sm:w-auto" onClick={onClose}>
         {t.close}
       </Button>
     </Modal>

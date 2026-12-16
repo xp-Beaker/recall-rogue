@@ -17,6 +17,10 @@ export const ja: Messages = {
   mute: '効果音を消す',
   unmute: '効果音を鳴らす',
   tabs: { home: 'ホーム', rush: 'Flashcard Rush', siege: 'Deep Siege', decks: '教材とAI', stats: '成長' },
+  // ボトムタブバー用の短いラベル（1行5等分に収める）
+  tabsShort: { home: 'ホーム', rush: '暗記', siege: '演習', decks: '教材', stats: '成長' },
+  settings: '設定',
+  primaryNav: '主要ナビゲーション',
   dueFlashcards: '復習待ちの暗記カード',
   dueProblems: '復習待ちの演習問題',
   newCards: '新規',

@@ -50,9 +50,9 @@ export function AiHelp({
   };
 
   return (
-    <div className="space-y-1">
+    <div className="col-span-2 space-y-1 sm:col-auto">
       {!status.text && (
-        <Button disabled={status.loading} onClick={ask}>
+        <Button className="w-full sm:w-auto" disabled={status.loading} onClick={ask}>
           {status.loading ? t.ai.loading : kind === 'hint' ? t.ai.hint : t.ai.explain}
           {!apiKey && <span className="rounded border px-2 text-sm">{t.ai.demoBadge}</span>}
         </Button>

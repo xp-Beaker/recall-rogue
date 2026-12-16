@@ -5,7 +5,8 @@ import { formatNumber } from '../engine/scaling';
 import type { BattleFx } from '../types/battle';
 import { Button, HpBar } from './ui';
 
-const svg = 'mx-auto block h-20 w-20 sm:h-24 sm:w-24 [@media(min-height:800px)]:h-32 [@media(min-height:800px)]:w-32';
+// スマホ（375×667）のファーストビューにアリーナと最初のCTAを収めるため、狭い画面のスプライトは小さくする
+const svg = 'mx-auto block h-14 w-14 sm:h-24 sm:w-24 [@media(min-width:48rem)_and_(min-height:800px)]:h-32 [@media(min-width:48rem)_and_(min-height:800px)]:w-32';
 
 export function HeroSprite({ classId }: { classId: string }) {
   const color = classId === 'knight' ? '#a8a29e' : classId === 'alchemist' ? '#5f9e6e' : '#3f8f98';
@@ -242,7 +243,7 @@ export function PauseButton({ paused, label, onToggle }: { paused: boolean; labe
   );
 }
 
-const STRIP = 'relative z-10 flex flex-wrap items-center gap-2 bg-surface/90 px-5 py-2';
+const STRIP = 'relative z-10 flex flex-wrap items-center gap-2 bg-surface/90 px-3 py-1 md:px-5 md:py-2';
 
 export function Arena({
   hero,
@@ -290,7 +291,7 @@ export function Arena({
         {center}
         {pause}
       </div>
-      <div className="relative flex items-end gap-2 px-4 pt-3 pb-4">
+      <div className="relative flex items-end gap-2 px-3 pt-2 pb-2 md:px-4 md:pt-3 md:pb-4">
         <StageBackdrop />
         <Fighter
           {...hero}

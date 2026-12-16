@@ -110,6 +110,7 @@ export function CardEditorModal({
                 />
                 <input
                   className={`${FIELD} min-w-0 flex-1`}
+                  enterKeyHint="next"
                   aria-label={`${t.editor.choice} ${i + 1}`}
                   value={choice}
                   onChange={(e) => setChoices(choices.map((c, j) => (j === i ? e.target.value : c)))}
@@ -124,7 +125,12 @@ export function CardEditorModal({
         {area('explanation', t.editor.explanation)}
         <label className="block">
           {t.editor.tags}
-          <input className={`${FIELD} mt-1 w-full`} value={text.tags} onChange={(e) => setText({ ...text, tags: e.target.value })} />
+          <input
+            className={`${FIELD} mt-1 w-full`}
+            enterKeyHint="done"
+            autoCapitalize="off"
+            value={text.tags}
+            onChange={(e) => setText({ ...text, tags: e.target.value })} />
         </label>
 
         {error && (
@@ -132,7 +138,7 @@ export function CardEditorModal({
             ⚠ {t.editor.errors[error]}
           </p>
         )}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <Button type="submit" primary>
             {t.editor.save}
           </Button>

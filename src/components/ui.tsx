@@ -4,7 +4,7 @@ import { formatNumber } from '../engine/scaling';
 import type { RelicRarity } from '../types/game';
 
 export const FIELD =
-  'min-h-[44px] rounded border border-line-strong bg-surface px-3 py-2 text-fg placeholder:text-fg-muted';
+  'min-h-[44px] rounded border border-line-strong bg-surface px-3 py-2 text-base text-fg placeholder:text-fg-muted';
 
 // 次にやる操作は primary（--accent塗り）を画面に1つだけ置く。選択中（aria-pressed）は --fg で反転する。
 // 下辺を厚くしたベベル（.btn-bevel）で、押すと2px沈む
@@ -40,18 +40,34 @@ export function RarityBadge({ rarity, label }: { rarity: RelicRarity; label: str
   );
 }
 
+// 全幅CTAと、最後の1個だけ落ちる並びを作らない選択肢グリッド（index.css の .choice-grid）
+export function ChoiceGrid({ count, children }: { count: number; children: ReactNode }) {
+  return (
+    <div className="choice-grid" data-count={count}>
+      {children}
+    </div>
+  );
+}
+
+const SWIPE_CLOSE_PX = 80;
+
+// variant: sheet（設定・Forge等。スマホは下端のボトムシート）／center（結果・確認など背景操作を止める中央モーダル）
+// drawer: PCでは右端に寄せる。スマホではボトムシート
 export function Modal({
   title,
   onClose,
   drawer,
+  variant = 'sheet',
   children,
 }: {
   title: string;
   onClose?: () => void;
-  drawer?: boolean; // 右端に寄せて表示する
+  drawer?: boolean;
+  variant?: 'sheet' | 'center';
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const drag = useRef<{ startY: number; dy: number } | null>(null);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog || dialog.open) return;
@@ -59,6 +75,16 @@ export function Modal({
     // Spaceの連打でボタンを押さないよう、最初のフォーカスは枠に置く
     dialog.focus();
   }, []);
+
+  // 上部ハンドルの下方向ドラッグで閉じる（代替の1タップ手段は×ボタンと背景タップ）
+  const moveTo = (dy: number, animate: boolean) => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.transition = animate ? 'transform 0.2s ease-out' : 'none';
+    el.style.transform = dy > 0 ? `translateY(${dy}px)` : '';
+  };
+  const kind = drawer ? 'modal-drawer' : variant === 'center' ? 'modal-center' : 'modal-sheet';
+
   return (
     <dialog
       ref={ref}
@@ -68,30 +94,60 @@ export function Modal({
         e.preventDefault();
         onClose?.();
       }}
+      // 背景（::backdrop と枠の外）をタップして閉じる
+      onClick={(e) => {
+        const el = ref.current;
+        if (!onClose || !el || e.target !== el) return;
+        const r = el.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose();
+      }}
       // Escの連打はonCancelを無視して閉じるので、閉じられない画面は開き直す
       onClose={() => {
         if (!ref.current?.isConnected) return;
         if (onClose) onClose();
         else ref.current.showModal();
       }}
-      className={`rpg-panel overflow-x-hidden overflow-y-auto px-4 pb-4 text-fg backdrop:bg-black/70 ${
-        drawer
-          ? 'my-0 mr-0 ml-auto h-full max-h-full w-[min(24rem,100vw)]'
-          : 'm-auto max-h-[90vh] w-[min(36rem,calc(100vw-2rem))] rounded-lg'
-      }`}
+      className={`rpg-panel modal ${kind} backdrop:bg-black/70`}
     >
-      <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-2 border-b border-line bg-surface pt-4 pb-2">
-        <h2 className="min-w-0 text-xl font-bold">{title}</h2>
+      <div className="modal-head sticky top-0 z-10 -mx-4 mb-3 border-b border-line bg-surface px-4">
         {onClose && (
-          <button
-            type="button"
-            aria-label="×"
-            onClick={onClose}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded border border-line-strong text-2xl leading-none hover:bg-surface-raised"
-          >
-            ×
-          </button>
+          <div
+            aria-hidden
+            className="modal-handle"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drag.current = { startY: e.clientY, dy: 0 };
+            }}
+            onPointerMove={(e) => {
+              if (!drag.current) return;
+              drag.current.dy = e.clientY - drag.current.startY;
+              moveTo(drag.current.dy, false);
+            }}
+            onPointerUp={() => {
+              const dy = drag.current?.dy ?? 0;
+              drag.current = null;
+              if (dy > SWIPE_CLOSE_PX) onClose();
+              else moveTo(0, true);
+            }}
+            onPointerCancel={() => {
+              drag.current = null;
+              moveTo(0, true);
+            }}
+          />
         )}
+        <div className="flex items-center justify-between gap-2 pt-4 pb-2">
+          <h2 className="min-w-0 text-xl font-bold">{title}</h2>
+          {onClose && (
+            <button
+              type="button"
+              aria-label="×"
+              onClick={onClose}
+              className="modal-close inline-flex size-11 shrink-0 items-center justify-center rounded border border-line-strong text-2xl leading-none"
+            >
+              ×
+            </button>
+          )}
+        </div>
       </div>
       {children}
     </dialog>
@@ -161,7 +217,7 @@ export function StageSelect({
 }) {
   return (
     <label className="flex items-center gap-2">
-      {label}
+      <span className="shrink-0">{label}</span>
       <select value={value} onChange={(e) => onChange(Number(e.target.value))} className={`${FIELD} tabular-nums`}>
         {Array.from({ length: max }, (_, i) => (
           <option key={i + 1} value={i + 1}>

@@ -10,12 +10,14 @@ export function AccessibilityDrawer({
   language,
   settings,
   onChange,
+  onLanguage,
   onClose,
 }: {
   t: Messages;
   language: Language;
   settings: AccessibilitySettings;
   onChange: (patch: Partial<AccessibilitySettings>) => void;
+  onLanguage: (language: Language) => void;
   onClose: () => void;
 }) {
   const toggle = (label: string, checked: boolean, change: (value: boolean) => void) => (
@@ -24,31 +26,49 @@ export function AccessibilityDrawer({
       {label}
     </label>
   );
+  // ラベルを上、選択肢を下の均等グリッドに置く（最後の1個だけ折り返さない）
+  const choices = (label: string, options: { key: string | number; text: string; pressed: boolean; pick: () => void }[]) => (
+    <div className="space-y-1" role="group" aria-label={label}>
+      <p>{label}</p>
+      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+        {options.map((o) => (
+          <Button key={o.key} aria-pressed={o.pressed} onClick={o.pick}>
+            {o.text}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
 
   return (
-    <Modal title={t.a11y.title} onClose={onClose} drawer>
+    <Modal title={t.settings} onClose={onClose} drawer>
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.a11y.theme}>
-          <span>{t.a11y.theme}</span>
-          <Button aria-pressed={settings.theme === 'dark'} onClick={() => onChange({ theme: 'dark' })}>
-            {t.a11y.themeDark}
-          </Button>
-          <Button aria-pressed={settings.theme === 'light'} onClick={() => onChange({ theme: 'light' })}>
-            {t.a11y.themeLight}
-          </Button>
-        </div>
+        {choices(
+          t.languageSwitch,
+          (['en', 'ja'] as const).map((code) => ({
+            key: code,
+            text: code.toUpperCase(),
+            pressed: language === code,
+            pick: () => onLanguage(code),
+          })),
+        )}
+        {choices(t.a11y.theme, [
+          { key: 'dark', text: t.a11y.themeDark, pressed: settings.theme === 'dark', pick: () => onChange({ theme: 'dark' }) },
+          { key: 'light', text: t.a11y.themeLight, pressed: settings.theme === 'light', pick: () => onChange({ theme: 'light' }) },
+        ])}
         {settings.highContrast && <p className="text-fg-muted">{t.a11y.themeNote}</p>}
         {toggle(t.a11y.highContrast, settings.highContrast, (highContrast) => onChange({ highContrast }))}
         {toggle(t.a11y.reducedMotion, settings.reducedMotion, (reducedMotion) => onChange({ reducedMotion }))}
         {toggle(t.a11y.readableFont, settings.dyslexiaFont, (dyslexiaFont) => onChange({ dyslexiaFont }))}
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.a11y.fontSize}>
-          <span>{t.a11y.fontSize}</span>
-          {FONT_SCALES.map((scale) => (
-            <Button key={scale} aria-pressed={settings.fontScale === scale} onClick={() => onChange({ fontScale: scale })}>
-              {Math.round(scale * 100)}%
-            </Button>
-          ))}
-        </div>
+        {choices(
+          t.a11y.fontSize,
+          FONT_SCALES.map((scale) => ({
+            key: scale,
+            text: `${Math.round(scale * 100)}%`,
+            pressed: settings.fontScale === scale,
+            pick: () => onChange({ fontScale: scale }),
+          })),
+        )}
 
         {isSpeechSupported() ? (
           <div className="space-y-2">
@@ -65,7 +85,7 @@ export function AccessibilityDrawer({
                 onChange={(e) => onChange({ ttsRate: Number(e.target.value) })}
               />
             </label>
-            <Button onClick={() => speak(t.a11y.testVoiceText, language, settings.ttsRate)}>{t.a11y.testVoice}</Button>
+            <Button className="w-full sm:w-auto" onClick={() => speak(t.a11y.testVoiceText, language, settings.ttsRate)}>{t.a11y.testVoice}</Button>
           </div>
         ) : (
           <p className="text-fg-muted">{t.a11y.speechUnsupported}</p>
@@ -73,15 +93,10 @@ export function AccessibilityDrawer({
 
         {toggle(t.a11y.sound, !settings.muted, (on) => onChange({ muted: !on }))}
 
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.timerSpeed}>
-          <span>Deep Siege {t.timerSpeed}</span>
-          <Button aria-pressed={settings.siegeTimerSpeed === 1} onClick={() => onChange({ siegeTimerSpeed: 1 })}>
-            {t.normal}
-          </Button>
-          <Button aria-pressed={settings.siegeTimerSpeed === 0.5} onClick={() => onChange({ siegeTimerSpeed: 0.5 })}>
-            {t.zen}
-          </Button>
-        </div>
+        {choices(`Deep Siege ${t.timerSpeed}`, [
+          { key: 1, text: t.normal, pressed: settings.siegeTimerSpeed === 1, pick: () => onChange({ siegeTimerSpeed: 1 }) },
+          { key: 0.5, text: t.zen, pressed: settings.siegeTimerSpeed === 0.5, pick: () => onChange({ siegeTimerSpeed: 0.5 }) },
+        ])}
 
         <h3 className="font-bold">{t.a11y.shortcuts}</h3>
         <ul className="list-disc space-y-1 pl-5 text-sm">
@@ -89,7 +104,9 @@ export function AccessibilityDrawer({
             <li key={item}>{item}</li>
           ))}
         </ul>
-        <Button onClick={onClose}>{t.close}</Button>
+        <Button className="w-full" onClick={onClose}>
+          {t.close}
+        </Button>
       </div>
     </Modal>
   );

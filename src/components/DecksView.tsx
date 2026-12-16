@@ -57,6 +57,7 @@ export function DecksView({
           className={`${FIELD} min-w-0 flex-1`}
           aria-label={t.decks.newDeck}
           placeholder={t.decks.newDeck}
+          enterKeyHint="done"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />

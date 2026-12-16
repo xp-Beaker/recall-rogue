@@ -22,7 +22,7 @@ import { AiHelp } from './AiHelp';
 import { Arena, PauseButton, useBattleFx } from './BattleSprites';
 import { ChestReward } from './ChestReward';
 import { useBattle, useReadAloud, useShortcuts } from './hooks';
-import { Button, FIELD, Modal, StageSelect } from './ui';
+import { Button, ChoiceGrid, FIELD, Modal, StageSelect } from './ui';
 
 const GRADE_ICONS = { solved: '✓', partial: '◐', again: '↻' };
 const GRADES: { key: 'solved' | 'partial' | 'again'; grade: ReviewGrade }[] = [
@@ -67,8 +67,8 @@ export function DeepSiegeView(props: Props) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
         <StageSelect label={t.stage} value={stage} max={data.hero.maxUnlockedSiegeStage} onChange={start} />
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.timerSpeed}>
-          <span>{t.timerSpeed}</span>
+        <div className="flex items-center gap-2" role="group" aria-label={t.timerSpeed}>
+          <span className="shrink-0">{t.timerSpeed}</span>
           <Button aria-pressed={speed === 1} onClick={() => onTimerSpeed(1)}>
             {t.normal}
           </Button>
@@ -77,7 +77,7 @@ export function DeepSiegeView(props: Props) {
           </Button>
         </div>
         {!run && (
-          <Button primary disabled={problems.length === 0} onClick={() => start(stage)}>
+          <Button primary className="w-full sm:w-auto" disabled={problems.length === 0} onClick={() => start(stage)}>
             {t.start}
           </Button>
         )}
@@ -280,7 +280,7 @@ function SiegeBattle({
                       {card.explanation}
                     </p>
                   )}
-                  <div className="grid gap-2 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     {GRADES.map(({ key, grade }, i) => (
                       <Button key={key} disabled={locked} onClick={() => dispatch({ type: 'grade', grade })}>
                         [{i + 1}] {GRADE_ICONS[key]} {t.siegeGrades[key]}
@@ -290,24 +290,24 @@ function SiegeBattle({
                   <p className="text-sm text-fg-muted">{t.selfGradeNote}</p>
                 </>
               ) : (
-                <Button primary disabled={locked} onClick={() => dispatch({ type: 'reveal' })}>
+                <Button primary className="w-full sm:w-auto" disabled={locked} onClick={() => dispatch({ type: 'reveal' })}>
                   {t.showAnswer} [Space]
                 </Button>
               ))}
 
             {card.answerMode === 'multiple-choice' && (
-              <div className="grid gap-2 sm:grid-cols-2">
+              <ChoiceGrid count={choices.length}>
                 {choices.map((choice, i) => (
                   <Button key={choice} disabled={locked} onClick={() => judge(choice, choice === card.answer)}>
                     [{i + 1}] {choice}
                   </Button>
                 ))}
-              </div>
+              </ChoiceGrid>
             )}
 
             {card.answerMode === 'short-answer' && (
               <form
-                className="flex gap-2"
+                className="flex flex-col gap-2 sm:flex-row"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (typed.trim()) judge(typed, isCorrectAnswer(typed, card.answer));
@@ -316,16 +316,21 @@ function SiegeBattle({
                 <input
                   aria-label={t.yourAnswer}
                   value={typed}
+                  enterKeyHint="send"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
                   onChange={(e) => setInput({ turn: state.turn, text: e.target.value })}
                   className={`${FIELD} min-w-0 flex-1`}
                 />
-                <Button type="submit" primary disabled={locked}>
+                <Button type="submit" primary className="w-full sm:w-auto" disabled={locked}>
                   {t.submit}
                 </Button>
               </form>
             )}
 
-            <div className="flex flex-wrap items-start gap-2">
+            <div className="grid grid-cols-2 items-start gap-2 sm:flex sm:flex-wrap">
               <Button onClick={() => setHintTurn(state.turn)}>{t.showHint} [H]</Button>
               <Button onClick={read}>{t.readAloud} [R]</Button>
               <AiHelp
@@ -340,10 +345,10 @@ function SiegeBattle({
           </section>
         )
       }
-      <p className="text-sm text-fg-muted">{t.shortcutsSiege}</p>
+      <p className="hidden text-sm text-fg-muted md:block">{t.shortcutsSiege}</p>
 
       {over && (
-        <Modal title={title}>
+        <Modal variant="center" title={title}>
           {state.phase === 'lastStandKill' && <p className="text-center">{t.lastStandKillBody}</p>}
           {state.phase === 'defeat' && <p className="text-center">{t.defeatBody}</p>}
           {/* 解き終えた最後の問題の解説はここで確認できる */}
@@ -380,7 +385,7 @@ function SiegeBattle({
           {needsUpgrade ? (
             <div className="mt-4 space-y-2">
               <p className="text-center font-semibold">{t.chooseUpgrade}</p>
-              <div className="grid gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {state.upgradeOptions.map((id) => {
                   const value = UPGRADE_VALUES[id];
                   return (
@@ -399,7 +404,7 @@ function SiegeBattle({
               </div>
             </div>
           ) : (
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
               {state.phase === 'victory' && (
                 <Button primary onClick={() => onStart(state.stage + 1)}>
                   {t.nextStage}

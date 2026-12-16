@@ -4,6 +4,7 @@ import {
   Heart,
   Languages,
   Moon,
+  Settings,
   Shield,
   Sparkles,
   Star,
@@ -77,7 +78,35 @@ export function Header({
   const themeLabel = theme === 'dark' ? t.a11y.switchToLight : t.a11y.switchToDark;
   const ThemeIcon = theme === 'dark' ? Sun : Moon;
   return (
-    <header className="space-y-3">
+    <header>
+      {/* スマホ（md未満）: 高さ56pxの1行。左にアプリ名とLv、右に通貨2つと設定の歯車だけ。言語・テーマ・音量・アクセシビリティは設定シートへ */}
+      <div className="app-header sticky top-0 border-b-2 border-line-strong bg-bg md:hidden">
+        <div className="app-header-bar mx-auto flex h-14 max-w-3xl items-center gap-2 px-3">
+          <h1 className="flex min-w-0 flex-1 items-baseline gap-1.5 whitespace-nowrap">
+            <span className="truncate text-lg font-bold">{t.appName}</span>
+            <span className="shrink-0 text-sm font-bold text-accent-text tabular-nums">
+              {t.level}
+              {hero.level}
+            </span>
+          </h1>
+          <ul className="flex shrink-0 items-center gap-2 tabular-nums" aria-label={t.stats.hero}>
+            <li className="inline-flex items-center gap-1" aria-label={`${t.gold} ${formatNumber(hero.gold)}`}>
+              <Coins aria-hidden className="size-5 text-gold" />
+              <b aria-hidden>{formatNumber(hero.gold)}</b>
+            </li>
+            <li className="inline-flex items-center gap-1" aria-label={`${t.shards} ${hero.insightShards}`}>
+              <Sparkles aria-hidden className="size-5 text-shard" />
+              <b aria-hidden>{hero.insightShards}</b>
+            </li>
+          </ul>
+          <Button onClick={onAccessibility} aria-label={t.settings} title={t.settings} className="size-11 shrink-0 px-0">
+            <Settings aria-hidden className="size-5" />
+          </Button>
+        </div>
+      </div>
+
+      {/* タブレット・PC（md以上）: 従来のフルHUD・切替ボタン・上部ナビ */}
+      <div className="mx-auto hidden max-w-3xl space-y-3 px-4 pt-4 md:block">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="text-2xl font-bold">{t.appName}</h1>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.languageSwitch}>
@@ -124,6 +153,7 @@ export function Header({
           </Button>
         ))}
       </nav>
+      </div>
     </header>
   );
 }

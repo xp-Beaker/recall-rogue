@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityDrawer } from './components/AccessibilityDrawer';
+import { BottomNav } from './components/BottomNav';
 import { DecksView } from './components/DecksView';
 import { DeepSiegeView } from './components/DeepSiegeView';
 import { FlashcardRushView } from './components/FlashcardRushView';
@@ -106,7 +107,7 @@ export default function App() {
   };
 
   return (
-    <main className={`mx-auto max-w-3xl space-y-4 p-4 ${accessibility.reducedMotion ? 'reduce-motion' : ''}`}>
+    <div className={`min-h-svh ${accessibility.reducedMotion ? 'reduce-motion' : ''}`}>
       <Header
         t={t}
         hero={hero}
@@ -120,6 +121,8 @@ export default function App() {
         onToggleTheme={() => updateSettings({ theme: accessibility.theme === 'dark' ? 'light' : 'dark' })}
         onAccessibility={() => setDrawerOpen(true)}
       />
+      {/* 下部にボトムナビ＋セーフエリア分の余白を取り、最後のボタンや説明が隠れないようにする */}
+      <main className="mx-auto max-w-3xl space-y-4 p-4 pb-24 md:pb-8">
       {saveFailed && (
         <p role="alert" className="rounded border border-danger p-3 text-danger">
           ⚠ {t.saveFailed}
@@ -157,6 +160,7 @@ export default function App() {
           language={language}
           settings={accessibility}
           onChange={updateSettings}
+          onLanguage={changeLanguage}
           onClose={() => setDrawerOpen(false)}
         />
       )}
@@ -170,6 +174,8 @@ export default function App() {
           onClose={() => setForgeOpen(false)}
         />
       )}
-    </main>
+      </main>
+      <BottomNav t={t} tab={tab} onTab={(next) => openTab(next)} />
+    </div>
   );
 }

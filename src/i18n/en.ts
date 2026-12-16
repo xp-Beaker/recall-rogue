@@ -15,6 +15,10 @@ export const en = {
   mute: 'Mute sound',
   unmute: 'Unmute sound',
   tabs: { home: 'Home', rush: 'Flashcard Rush', siege: 'Deep Siege', decks: 'Decks & AI', stats: 'Stats' },
+  // ボトムタブバー用の短いラベル（1行5等分に収める）
+  tabsShort: { home: 'Home', rush: 'Rush', siege: 'Siege', decks: 'Decks', stats: 'Growth' },
+  settings: 'Settings',
+  primaryNav: 'Main navigation',
   dueFlashcards: 'Flashcards due',
   dueProblems: 'Deep problems due',
   newCards: 'New',

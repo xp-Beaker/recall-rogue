@@ -78,12 +78,15 @@ export function AIGeneratorModal({
                 <input
                   type="password"
                   autoComplete="off"
+                  enterKeyHint="done"
                   className={`${FIELD} mt-1 w-full`}
                   value={keyInput}
                   onChange={(e) => setKeyInput(e.target.value)}
                 />
               </label>
-              <Button type="submit">{t.ai.saveKey}</Button>
+              <Button type="submit" className="w-full sm:w-auto">
+                {t.ai.saveKey}
+              </Button>
             </form>
           )}
           <p className="text-sm text-fg-muted">{t.ai.keyNote}</p>
@@ -97,6 +100,7 @@ export function AIGeneratorModal({
             </label>
             <Button
               primary
+              className="w-full sm:w-auto"
               disabled={loading || !notes.trim()}
               onClick={() => run(() => generateCards(notes, { apiKey, language }))}
             >
@@ -120,7 +124,7 @@ export function AIGeneratorModal({
             <pre className="max-h-40 overflow-auto rounded bg-surface-raised p-2 text-sm whitespace-pre-wrap">
               {DEMO_CONTENT[topic][language].notes}
             </pre>
-            <Button primary disabled={loading} onClick={() => run(() => demoGenerate(topic, language))}>
+            <Button primary className="w-full sm:w-auto" disabled={loading} onClick={() => run(() => demoGenerate(topic, language))}>
               {t.ai.demoButton}
             </Button>
           </section>
@@ -141,7 +145,7 @@ export function AIGeneratorModal({
         {drafts.length > 0 && (
           <section className="space-y-2">
             <h3 className="font-bold">{t.ai.preview}</h3>
-            <ul className="max-h-[40vh] divide-y divide-line overflow-y-auto pr-1">
+            <ul className="max-h-[40svh] divide-y divide-line overflow-y-auto pr-1">
               {drafts.map((draft, i) => (
                 <li key={i}>
                   <label className="flex min-h-[44px] items-start gap-3 py-2">
@@ -170,9 +174,9 @@ export function AIGeneratorModal({
         )}
 
         {/* 生成プレビューだけがスクロールし、操作フッターは常に見える */}
-        <div className="sticky bottom-0 -mx-4 -mb-4 space-y-2 border-t border-line bg-surface p-4">
+        <div className="sticky bottom-0 -mx-4 -mb-[calc(1rem+env(safe-area-inset-bottom,0px))] space-y-2 border-t border-line bg-surface px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
           {drafts.length > 0 && <TargetDeckSelect t={t} decks={data.decks} target={target} onChange={setTarget} />}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {drafts.length > 0 && (
               <Button primary disabled={chosen.length === 0 || !isTargetReady(target)} onClick={add}>
                 {t.ai.addSelected} ({chosen.length})

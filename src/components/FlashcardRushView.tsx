@@ -14,7 +14,7 @@ import { AiHelp } from './AiHelp';
 import { Arena, PauseButton, useBattleFx } from './BattleSprites';
 import { ChestReward } from './ChestReward';
 import { useBattle, useReadAloud, useShortcuts } from './hooks';
-import { Bar, Button, FIELD, Modal, StageSelect } from './ui';
+import { Bar, Button, ChoiceGrid, FIELD, Modal, StageSelect } from './ui';
 
 const GRADES: ReviewGrade[] = ['again', 'hard', 'good', 'easy'];
 const GRADE_ICONS: Record<ReviewGrade, string> = { again: '↻', hard: '▲', good: '✓', easy: '★' };
@@ -53,7 +53,7 @@ export function FlashcardRushView(props: Props) {
       <div className="flex flex-wrap items-center gap-3">
         <StageSelect label={t.stage} value={stage} max={data.hero.maxUnlockedRushStage} onChange={start} />
         {!run && (
-          <Button primary disabled={cards.length === 0} onClick={() => start(stage)}>
+          <Button primary className="w-full sm:w-auto" disabled={cards.length === 0} onClick={() => start(stage)}>
             {t.start}
           </Button>
         )}
@@ -164,18 +164,20 @@ function RushBattle({
         pause={<PauseButton paused={state.paused} label={state.paused ? t.resume : t.pause} onToggle={() => dispatch({ type: 'togglePause' })} />}
         bottom={
           <>
-            <div className="min-w-40 flex-1 space-y-1 tabular-nums">
+            <div className="w-full min-w-40 flex-1 space-y-1 tabular-nums">
               <p>
                 {t.burst} {state.charge}% ・ {t.combo} +{Math.round(state.combo * 100)}%
               </p>
               <Bar value={state.charge} max={100} label={t.burst} color="bg-accent" ready={state.charge >= 100} />
             </div>
-            <Button disabled={state.charge < 100 || state.paused} onClick={() => dispatch({ type: 'burst' })}>
-              {t.skillNames[state.stats.skill.id]} [U]
-            </Button>
-            <Button aria-pressed={state.autoBurst} onClick={() => dispatch({ type: 'toggleAutoBurst' })}>
-              {t.autoBurst}
-            </Button>
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+              <Button disabled={state.charge < 100 || state.paused} onClick={() => dispatch({ type: 'burst' })}>
+                {t.skillNames[state.stats.skill.id]} [U]
+              </Button>
+              <Button aria-pressed={state.autoBurst} onClick={() => dispatch({ type: 'toggleAutoBurst' })}>
+                {t.autoBurst}
+              </Button>
+            </div>
           </>
         }
         hero={{
@@ -258,24 +260,24 @@ function RushBattle({
                   <p className="text-sm text-fg-muted">{t.selfGradeNote}</p>
                 </>
               ) : (
-                <Button primary disabled={locked} onClick={() => dispatch({ type: 'flip' })}>
+                <Button primary className="w-full sm:w-auto" disabled={locked} onClick={() => dispatch({ type: 'flip' })}>
                   {t.showAnswer} [Space]
                 </Button>
               ))}
 
             {card.answerMode === 'multiple-choice' && (
-              <div className="grid gap-2 sm:grid-cols-2">
+              <ChoiceGrid count={choices.length}>
                 {choices.map((choice, i) => (
                   <Button key={choice} disabled={locked} onClick={() => choose(choice)}>
                     [{i + 1}] {choice}
                   </Button>
                 ))}
-              </div>
+              </ChoiceGrid>
             )}
 
             {card.answerMode === 'short-answer' && (
               <form
-                className="flex gap-2"
+                className="flex flex-col gap-2 sm:flex-row"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (typed.trim()) judge(typed, isCorrectAnswer(typed, card.answer));
@@ -285,16 +287,21 @@ function RushBattle({
                   autoFocus
                   aria-label={t.yourAnswer}
                   value={typed}
+                  enterKeyHint="send"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
                   onChange={(e) => setInput({ turn: state.turn, text: e.target.value })}
                   className={`${FIELD} min-w-0 flex-1`}
                 />
-                <Button type="submit" primary disabled={locked}>
+                <Button type="submit" primary className="w-full sm:w-auto" disabled={locked}>
                   {t.submit}
                 </Button>
               </form>
             )}
 
-            <div className="flex flex-wrap items-start gap-2">
+            <div className="grid grid-cols-2 items-start gap-2 sm:flex sm:flex-wrap">
               <Button onClick={() => setHintTurn(state.turn)}>{t.showHint} [H]</Button>
               <Button onClick={read}>{t.readAloud} [R]</Button>
               <AiHelp
@@ -309,10 +316,10 @@ function RushBattle({
           </section>
         )
       )}
-      <p className="text-sm text-fg-muted">{t.shortcutsRush}</p>
+      <p className="hidden text-sm text-fg-muted md:block">{t.shortcutsRush}</p>
 
       {state.phase !== 'fighting' && (
-        <Modal title={state.phase === 'victory' ? t.victory : t.defeat}>
+        <Modal variant="center" title={state.phase === 'victory' ? t.victory : t.defeat}>
           {state.phase === 'defeat' && <p className="text-center">{t.defeatBody}</p>}
           <ChestReward
             t={t}
@@ -321,7 +328,7 @@ function RushBattle({
             relicLevels={data.hero.relicLevels}
             gold={state.goldEarned}
           />
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
             {state.phase === 'victory' && (
               <Button primary onClick={() => onStart(state.stage + 1)}>
                 {t.nextStage}
