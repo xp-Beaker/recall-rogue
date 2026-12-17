@@ -4,7 +4,7 @@
 
 RecallRogue is a browser-based roguelike RPG powered by **FSRS (Free Spaced Repetition Scheduler)** and **Google Gemini**. Built for **Ryze Hacks 2026** across all three hackathon themes: **AI in Education**, **Student Wellbeing and Productivity**, and **Accessible Education**.
 
-> **Live Demo:** https://mhota2021-cloud.github.io/recall-rogue/  
+> **Live Demo:** https://xp-beaker.github.io/recall-rogue/  
 > **Asset Credits:** See [CREDITS.md](./CREDITS.md) (100% CC0 1.0 character/UI packs + custom backdrop)
 
 ---
