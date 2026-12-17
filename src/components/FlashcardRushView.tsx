@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { playSound } from '../engine/audio';
 import { isCorrectAnswer } from '../engine/answer';
-import { CARD_LOCK_MS, createRushBattle, rushReducer, type RushAction } from '../engine/flashcardBattle';
+import { BOSS_AFTER_ANSWERS, CARD_LOCK_MS, createRushBattle, rushReducer, type RushAction } from '../engine/flashcardBattle';
 import { sortByPriority } from '../engine/fsrs';
 import { getHeroStats } from '../engine/heroStats';
 import { shuffle } from '../engine/rng';
@@ -11,7 +11,7 @@ import type { BattleEvent } from '../types/battle';
 import type { ReviewGrade, StudyCard } from '../types/card';
 import type { AppStorage } from '../types/settings';
 import { AiHelp } from './AiHelp';
-import { Arena, PauseButton, useBattleFx } from './BattleSprites';
+import { Arena, ChestStack, PauseButton, useBattleFx } from './BattleSprites';
 import { ChestReward } from './ChestReward';
 import { useBattle, useReadAloud, useShortcuts } from './hooks';
 import { Bar, Button, ChoiceGrid, FIELD, Modal, StageSelect } from './ui';
@@ -29,6 +29,7 @@ interface Props {
   onEvents: (events: BattleEvent[]) => void;
   onForge: () => void;
   onRest: () => void;
+  onOpenChests: () => void;
 }
 
 interface Run {
@@ -73,6 +74,7 @@ function RushBattle({
   onEvents,
   onForge,
   onRest,
+  onOpenChests,
   suspended,
 }: Props & { run: Run; cards: StudyCard[]; onStart: (stage: number) => void }) {
   const { popups, anim, push } = useBattleFx();
@@ -105,7 +107,7 @@ function RushBattle({
     [card?.choices, run.seed, state.turn],
   );
   const locked = state.lockMs > 0;
-  const enemy = state.waves[state.wave]!;
+  const { enemy } = state;
   const typed = input.turn === state.turn ? input.text : '';
   const judge = (given: string, correct: boolean) => {
     if (locked) return;
@@ -123,7 +125,7 @@ function RushBattle({
   });
 
   useShortcuts((key) => {
-    if (state.phase !== 'fighting') return false;
+    if (suspended || state.phase !== 'fighting') return false;
     if (key === 'p') dispatch({ type: 'togglePause' });
     else if (state.paused || !card) return false;
     else if (key === ' ') dispatch({ type: 'flip' });
@@ -146,20 +148,16 @@ function RushBattle({
         hpLabel={t.hp}
         stageText={`${t.stage} ${state.stage}`}
         center={
-          <ol className="flex items-center gap-1 text-center text-sm tabular-nums" aria-label={t.wave}>
-            {state.waves.map((w, i) => (
-              <li
-                key={w.id}
-                aria-current={i === state.wave ? 'step' : undefined}
-                aria-label={w.role === 'boss' ? t.boss : `${t.wave} ${i + 1}`}
-                className={`min-w-8 rounded border-2 px-1.5 ${
-                  i === state.wave ? 'border-accent-text bg-surface-raised font-bold' : 'border-line text-fg-muted'
-                }`}
-              >
-                {state.enemyHp[i]! <= 0 ? '✓' : w.role === 'boss' ? t.boss : i + 1}
-              </li>
-            ))}
-          </ol>
+          <p className="break-keep text-balance text-center text-sm font-bold tabular-nums">
+            {enemy.role === 'boss' ? t.bossFight : t.bossIn(Math.max(0, BOSS_AFTER_ANSWERS - state.turn))}
+          </p>
+        }
+        chest={
+          <ChestStack
+            count={data.hero.unopenedChests}
+            label={t.openChests(data.hero.unopenedChests)}
+            onOpen={onOpenChests}
+          />
         }
         pause={<PauseButton paused={state.paused} label={state.paused ? t.resume : t.pause} onToggle={() => dispatch({ type: 'togglePause' })} />}
         bottom={
@@ -193,9 +191,9 @@ function RushBattle({
         }}
         enemy={{
           name: enemy.name[data.language],
-          hp: state.enemyHp[state.wave]!,
+          hp: state.enemyHp,
           maxHp: enemy.hp,
-          shape: enemy.role === 'boss' ? 'boss' : state.wave === 0 ? 'slime' : 'bat',
+          shape: enemy.role === 'boss' ? 'boss' : state.kills % 2 === 0 ? 'slime' : 'bat',
           stage: state.stage,
         }}
       />
@@ -315,13 +313,7 @@ function RushBattle({
       {state.phase !== 'fighting' && (
         <Modal variant="center" title={state.phase === 'victory' ? t.victory : t.defeat}>
           {state.phase === 'defeat' && <p className="text-center">{t.defeatBody}</p>}
-          <ChestReward
-            t={t}
-            language={data.language}
-            drops={state.drops}
-            relicLevels={data.hero.relicLevels}
-            gold={state.goldEarned}
-          />
+          <ChestReward t={t} chests={state.chests} gold={state.goldEarned} />
           <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
             {state.phase === 'victory' && (
               <Button primary onClick={() => onStart(state.stage + 1)}>

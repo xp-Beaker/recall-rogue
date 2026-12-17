@@ -62,4 +62,10 @@ describe('backup', () => {
   it('rejects a card whose deckId has no deck', () => {
     expect(backup((d) => (d.cards[0]!.deckId = 'missing'))).toEqual({ ok: false, error: 'invalid' });
   });
+
+  it('accepts a study date string and rejects other types', () => {
+    const ok = backup((d) => (d.hero.lastStudyDate = '2026-12-15'));
+    expect(ok.ok && ok.data.hero.lastStudyDate).toBe('2026-12-15');
+    expect(backup((d) => Object.assign(d.hero, { lastStudyDate: 5 }))).toEqual({ ok: false, error: 'invalid' });
+  });
 });

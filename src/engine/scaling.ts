@@ -9,8 +9,10 @@ const RUSH_EARLY: StageStats = { hp: 1.65, atk: 1.4, gold: 1.7 };
 const RUSH_LATE: StageStats = { hp: 2.3, atk: 1.85, gold: 2.0 };
 export const RUSH_EARLY_LAST_STAGE = 10;
 
-// SiegeのStage1撃破GoldはPLAN.mdに指定が無いため仮の値
-const SIEGE_BASE: StageStats = { hp: 180, atk: 4.5, gold: 150 };
+// Stage1はLv1ヒーロー（ATK15・DEF5・HP100）で、Tier1を約5問で撃破でき、約150秒耐える値
+// HP = 15×6×5問、ATK = 100HP÷150秒 + DEF5×0.6。GoldはPLAN.mdに指定が無いため仮の値
+const SIEGE_BASE: StageStats = { hp: 450, atk: 11 / 3, gold: 150 };
+const SIEGE_MIN_DPS = 0.5;
 const SIEGE_GROWTH: StageStats = { hp: 2.0, atk: 1.35, gold: 1.9 };
 
 function normalizeStage(stage: number): number {
@@ -36,7 +38,7 @@ export function getSiegeBossStats(stage: number): StageStats {
 }
 
 export function getSiegeDps(bossAtk: number, def: number, timerSpeed: number): number {
-  return Math.max(1.2, bossAtk - def * 0.6) * timerSpeed;
+  return Math.max(SIEGE_MIN_DPS, bossAtk - def * 0.6) * timerSpeed;
 }
 
 export function getSiegeEnduranceSeconds(

@@ -35,20 +35,20 @@ describe('Flashcard Rush scaling', () => {
 });
 
 describe('Deep Siege endurance', () => {
-  it('lasts about 65 seconds for a level 1 hero at stage 1', () => {
+  it('lasts about 150 seconds for a level 1 hero at stage 1', () => {
     const boss = getSiegeBossStats(1);
-    expect(boss.hp).toBe(180);
-    expect(getSiegeDps(boss.atk, 5, 1)).toBeCloseTo(1.5);
-    expect(getSiegeEnduranceSeconds(100, boss.atk, 5, 1)).toBeCloseTo(66.67, 1);
+    expect(boss.hp).toBe(450);
+    expect(getSiegeDps(boss.atk, 5, 1)).toBeCloseTo(2 / 3);
+    expect(getSiegeEnduranceSeconds(100, boss.atk, 5, 1)).toBeCloseTo(150);
   });
 
   it('doubles the time in Zen mode', () => {
-    expect(getSiegeEnduranceSeconds(100, 4.5, 5, 0.5)).toBeCloseTo(133.33, 1);
+    expect(getSiegeEnduranceSeconds(100, getSiegeBossStats(1).atk, 5, 0.5)).toBeCloseTo(300);
   });
 
-  it('never drops damage below 1.2 per second', () => {
-    expect(getSiegeDps(4.5, 1000, 1)).toBe(1.2);
-    expect(getSiegeEnduranceSeconds(120, 4.5, 1000, 1)).toBeCloseTo(100);
+  it('never drops damage below 0.5 per second', () => {
+    expect(getSiegeDps(4.5, 1000, 1)).toBe(0.5);
+    expect(getSiegeEnduranceSeconds(120, 4.5, 1000, 1)).toBeCloseTo(240);
   });
 });
 

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { cleanDraft, validateDraft, type DraftError } from '../engine/deck';
+import { addTag, cleanDraft, suggestTags, validateDraft, type DraftError } from '../engine/deck';
 import type { Messages } from '../i18n';
 import type { AnswerMode, CardDraft, CardType, StudyCard } from '../types/card';
 import { Button, FIELD, Modal } from './ui';
@@ -9,11 +9,13 @@ const MODES: AnswerMode[] = ['self-grade', 'multiple-choice', 'short-answer'];
 export function CardEditorModal({
   t,
   card,
+  allTags,
   onSave,
   onClose,
 }: {
   t: Messages;
   card?: StudyCard; // 無ければ新規作成
+  allTags: string[]; // 全カードの既存タグ
   onSave: (draft: CardDraft) => void;
   onClose: () => void;
 }) {
@@ -132,6 +134,24 @@ export function CardEditorModal({
             value={text.tags}
             onChange={(e) => setText({ ...text, tags: e.target.value })} />
         </label>
+        {allTags.length > 0 && (
+          <ul className="flex flex-wrap gap-2">
+            {suggestTags(allTags, text.tags).map(({ tag, selected }) => (
+              <li key={tag}>
+                <button
+                  type="button"
+                  onClick={() => setText({ ...text, tags: addTag(allTags, text.tags, tag) })}
+                  className={`min-h-11 cursor-pointer rounded-full border-2 px-3 text-sm ${
+                    selected ? 'border-accent-text bg-surface-raised font-bold text-accent-text' : 'border-line text-fg-muted'
+                  }`}
+                >
+                  {selected && <span aria-hidden>✓ </span>}
+                  {tag}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {error && (
           <p className="text-danger" role="alert">

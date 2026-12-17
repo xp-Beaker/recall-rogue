@@ -44,10 +44,11 @@ function Sprite({
   );
 }
 
+const BASE = import.meta.env.BASE_URL;
 const HEROES: Record<string, SpriteSpec> = {
-  scholar: { src: '/assets/sprites/hero-scholar.png', fw: 16, fh: 28, n: 4 },
-  knight: { src: '/assets/sprites/hero-knight.png', fw: 16, fh: 28, n: 4 },
-  alchemist: { src: '/assets/sprites/hero-alchemist.png', fw: 16, fh: 23, n: 4 },
+  scholar: { src: `${BASE}assets/sprites/hero-scholar.png`, fw: 16, fh: 28, n: 4 },
+  knight: { src: `${BASE}assets/sprites/hero-knight.png`, fw: 16, fh: 28, n: 4 },
+  alchemist: { src: `${BASE}assets/sprites/hero-alchemist.png`, fw: 16, fh: 23, n: 4 },
 };
 
 export function HeroSprite({ classId }: { classId: string }) {
@@ -73,9 +74,9 @@ const BOSS_FRAMES = [
 ] as const;
 const BOSS_MULT = { 16: 1.5, 23: 1.25, 36: 0.75 } as const;
 
-const SLIME: SpriteSpec = { src: '/assets/sprites/enemy-slime.png', fw: 16, fh: 16, n: 4 };
-const BAT: SpriteSpec = { src: '/assets/sprites/enemy-bat.png', fw: 16, fh: 16, n: 1 };
-const GATE: SpriteSpec = { src: '/assets/sprites/enemy-gate.png', fw: 32, fh: 32, n: 1 };
+const SLIME: SpriteSpec = { src: `${BASE}assets/sprites/enemy-slime.png`, fw: 16, fh: 16, n: 4 };
+const BAT: SpriteSpec = { src: `${BASE}assets/sprites/enemy-bat.png`, fw: 16, fh: 16, n: 1 };
+const GATE: SpriteSpec = { src: `${BASE}assets/sprites/enemy-gate.png`, fw: 32, fh: 32, n: 1 };
 // 門番の色味。青銅・白銀・黄金（名前は data/enemies.ts の (stage - 1) % 3 と同じ並び）
 const GATE_FILTERS = ['none', 'grayscale(1) brightness(1.35)', 'sepia(1) saturate(3.2) hue-rotate(-8deg) brightness(1.15)'];
 
@@ -96,18 +97,47 @@ export function EnemySprite({ shape, stage }: { shape: EnemyShape; stage: number
   const [fw, fh] = BOSS_FRAMES[index]!;
   return (
     <div className="mx-auto w-fit">
-      <Sprite spec={{ src: `/assets/sprites/boss-${index}.png`, fw, fh, n: 4, mult: BOSS_MULT[fh as 16 | 23 | 36] }} flip />
+      <Sprite spec={{ src: `${BASE}assets/sprites/boss-${index}.png`, fw, fh, n: 4, mult: BOSS_MULT[fh as 16 | 23 | 36] }} flip />
     </div>
   );
 }
 
-const CHEST: SpriteSpec = { src: '/assets/sprites/chest.png', fw: 16, fh: 16, n: 3, mult: 1.5 };
+const CHEST: SpriteSpec = { src: `${BASE}assets/sprites/chest.png`, fw: 16, fh: 16, n: 3, mult: 1.5 };
 
 export function ChestSprite() {
   return (
     <div className="anim-pop mx-auto w-fit">
       <Sprite spec={CHEST} once />
     </div>
+  );
+}
+
+// 未開放の宝箱。個数バッジ付きで、押すと開封画面を開く
+export function ChestStack({
+  count,
+  label,
+  onOpen,
+  className = '',
+}: {
+  count: number;
+  label: string;
+  onOpen: () => void;
+  className?: string;
+}) {
+  if (count <= 0) return null;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={label}
+      title={label}
+      className={`arena-tag flex min-h-11 min-w-11 cursor-pointer flex-col items-center justify-center rounded border border-gold px-1 ${className}`}
+    >
+      <span aria-hidden className="chest-icon" />
+      <b aria-hidden className="text-sm leading-none tabular-nums">
+        ×{count}
+      </b>
+    </button>
   );
 }
 
@@ -242,7 +272,7 @@ function Fighter({ name, hp, maxHp, hpLabel, color, popups, lunge, hit, lungeCla
 
 // ダンジョンの背景画像。キャラの足元が石畳（下から約25%）に乗るよう、画像は下端基準で敷く。高コントラストでは非表示
 function StageBackdrop() {
-  return <img src="/assets/bg/dungeon-arena.jpg" alt="" aria-hidden width={1280} height={720} className="arena-bg" />;
+  return <img src={`${BASE}assets/bg/dungeon-arena.jpg`} alt="" aria-hidden width={1280} height={720} className="arena-bg" />;
 }
 
 function motionReduced(el: Element | null) {
@@ -271,6 +301,7 @@ export function Arena({
   center,
   pause,
   bottom,
+  chest,
 }: {
   hero: { name: string; hp: number; maxHp: number; classId: string; footer?: ReactNode };
   enemy: { name: string; hp: number; maxHp: number; shape: EnemyShape; stage: number };
@@ -278,9 +309,10 @@ export function Arena({
   anim: FxCounters;
   hpLabel: string;
   stageText: string; // 左上: ステージ番号
-  center?: ReactNode; // 上端中央: ウェーブ進行など
+  center?: ReactNode; // 上端中央: ボスまでの残りなど
   pause?: ReactNode; // 右上: 一時停止
   bottom?: ReactNode; // 下端: 必殺ゲージ・残り時間など
+  chest?: ReactNode; // アリーナ左: 未開放の宝箱
 }) {
   const root = useRef<HTMLDivElement>(null);
   // プレイヤー被弾: アリーナを0.25秒だけ揺らす（動きを減らす設定では何もしない）
@@ -302,13 +334,15 @@ export function Arena({
 
   return (
     <div ref={root} className="rpg-panel overflow-hidden">
-      <div className={`${STRIP} justify-between border-b-2 border-line-strong`}>
-        <p className="border-2 border-line-strong bg-surface-raised px-3 font-bold tabular-nums">{stageText}</p>
-        {center}
-        {pause}
+      {/* 中央の表示が左右の幅に引っぱられないよう、3列に分ける */}
+      <div className={`${STRIP} grid! grid-cols-[1fr_auto_1fr] border-b-2 border-line-strong`}>
+        <p className="justify-self-start whitespace-nowrap border-2 border-line-strong bg-surface-raised px-3 font-bold tabular-nums">{stageText}</p>
+        <div>{center}</div>
+        <div className="justify-self-end">{pause}</div>
       </div>
       <div className="arena-stage flex min-h-36 items-stretch gap-2 px-3 pt-1.5 pb-3 md:px-4 md:pt-3 md:pb-5">
         <StageBackdrop />
+        <div className="absolute bottom-9 left-1 z-20">{chest}</div>
         <Fighter
           {...hero}
           hpLabel={hpLabel}

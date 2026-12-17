@@ -3,10 +3,10 @@ import type { BattleEvent, BattleFx } from '../types/battle';
 import type { AnswerMode, ReviewGrade, StudyCard } from '../types/card';
 import type { Enemy } from '../types/game';
 import { requeue } from './answer';
-import { rollChests } from './chest';
+import { rollChestCount } from './chest';
 import type { EffectiveStats } from './heroStats';
 import { SIEGE_DEFEAT_SHARDS } from './rewards';
-import { nextRandom, shuffle } from './rng';
+import { nextRandom } from './rng';
 import { getSiegeDps } from './scaling';
 
 export const PROBLEM_LOCK_MS = 1000;
@@ -22,9 +22,6 @@ export interface SiegeProblem {
   answerMode: AnswerMode;
   difficultyTier: StudyCard['difficultyTier'];
 }
-
-export type UpgradeId = 'atk' | 'maxHp' | 'def' | 'critChance' | 'gold';
-const UPGRADES: readonly UpgradeId[] = ['atk', 'maxHp', 'def', 'critChance', 'gold'];
 
 export type SiegePhase = 'solving' | 'lastStand' | 'victory' | 'lastStandKill' | 'defeat';
 
@@ -47,8 +44,7 @@ export interface SiegeState {
   paused: boolean;
   phase: SiegePhase;
   goldEarned: number;
-  drops: string[];
-  upgradeOptions: UpgradeId[];
+  chests: number;
   seed: number;
   events: BattleEvent[];
   fx: BattleFx[];
@@ -90,8 +86,7 @@ export function createSiegeBattle(options: {
     paused: false,
     phase: 'solving',
     goldEarned: 0,
-    drops: [],
-    upgradeOptions: [],
+    chests: 0,
     seed,
     events: [],
     fx: [],
@@ -130,21 +125,18 @@ function takeDamage(s: SiegeState, dt: number): void {
 function defeatBoss(s: SiegeState, lastStand: boolean): void {
   const rewardRate = lastStand ? s.stats.lastStandRewardMultiplier : 1 + CLEAR_BONUS_RATIO;
   s.goldEarned = Math.round(s.boss.gold * s.stats.goldMultiplier * rewardRate);
-  const chest = rollChests(s.stats, s.seed);
+  const chest = rollChestCount(s.stats, s.seed);
   s.seed = chest.seed;
-  s.drops = chest.relicIds;
+  s.chests = chest.count;
   s.phase = lastStand ? 'lastStandKill' : 'victory';
   s.fx.push({ kind: 'defeat' });
   s.events.push(
     { type: 'gold', amount: s.goldEarned },
     { type: 'xp', amount: Math.round(SIEGE_XP * s.stage * (lastStand ? s.stats.lastStandRewardMultiplier : 1)) },
     { type: 'shards', amount: SIEGE_DEFEAT_SHARDS },
-    { type: 'chest', relicIds: chest.relicIds },
+    { type: 'chest', count: chest.count },
   );
-  if (!lastStand) {
-    s.events.push({ type: 'stageCleared', mode: 'siege', stage: s.stage });
-    s.upgradeOptions = shuffle(UPGRADES, s.seed).slice(0, 3);
-  }
+  if (!lastStand) s.events.push({ type: 'stageCleared', mode: 'siege', stage: s.stage });
 }
 
 function submit(s: SiegeState, grade: ReviewGrade, success: boolean): void {

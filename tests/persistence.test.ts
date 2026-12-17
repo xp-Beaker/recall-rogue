@@ -31,28 +31,28 @@ describe('daily shards and reserve', () => {
     expect(next.reserveShards).toBe(0);
   });
 
-  it('reserves 100% of missed days, capped at 90', () => {
-    expect(applyDailyRollover(hero, day(16)).reserveShards).toBe(30);
-    expect(applyDailyRollover(hero, day(18)).reserveShards).toBe(90);
-    expect(applyDailyRollover(hero, day(30)).reserveShards).toBe(90);
+  it('reserves 100% of missed days, capped at 300', () => {
+    expect(applyDailyRollover(hero, day(16)).reserveShards).toBe(100);
+    expect(applyDailyRollover(hero, day(18)).reserveShards).toBe(300);
+    expect(applyDailyRollover(hero, day(30)).reserveShards).toBe(300);
   });
 
   it('is idempotent and ignores a clock moved backwards', () => {
-    const once = applyDailyRollover({ ...hero, dailyShardsEarned: 30 }, day(16));
+    const once = applyDailyRollover({ ...hero, dailyShardsEarned: 100 }, day(16));
     expect(applyDailyRollover(once, day(16))).toEqual(once);
     expect(applyDailyRollover(once, day(10))).toEqual(once);
   });
 
-  it('caps earnings at 30 while each study keeps draining the reserve', () => {
-    let current = { ...hero, reserveShards: 90 };
-    for (let i = 0; i < 20; i += 1) current = grantShards(current, 2, day(14)).hero;
-    expect(current.dailyShardsEarned).toBe(30);
-    expect(current.reserveShards).toBe(50);
-    expect(current.insightShards).toBe(70);
+  it('caps earnings at 100 while each study keeps draining the reserve', () => {
+    let current = { ...hero, reserveShards: 300 };
+    for (let i = 0; i < 60; i += 1) current = grantShards(current, 2, day(14)).hero;
+    expect(current.dailyShardsEarned).toBe(100);
+    expect(current.reserveShards).toBe(180);
+    expect(current.insightShards).toBe(220);
   });
 
   it('recovers the reserve after the daily cap is reached', () => {
-    const capped = { ...hero, dailyShardsEarned: 30, reserveShards: 3 };
+    const capped = { ...hero, dailyShardsEarned: 100, reserveShards: 3 };
     const first = grantShards(capped, 2, day(14));
     expect(first.grant).toEqual({ earned: 0, recovered: 2 });
     const second = grantShards(first.hero, 2, day(14));

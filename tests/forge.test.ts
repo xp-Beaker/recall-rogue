@@ -28,9 +28,9 @@ describe('forge gold upgrades', () => {
 
 describe('forge shard unlocks', () => {
   it('stacks special relics and refuses common ones or short balances', () => {
-    const hero = makeHero({ insightShards: 70 });
+    const hero = makeHero({ insightShards: 220 });
     const once = unlockRelic(hero, 'twin_chest_key');
-    expect(once).toMatchObject({ insightShards: 40, relicLevels: { twin_chest_key: 1 } });
+    expect(once).toMatchObject({ insightShards: 120, relicLevels: { twin_chest_key: 1 } });
     expect(unlockRelic(once, 'twin_chest_key').relicLevels['twin_chest_key']).toBe(2);
     expect(unlockRelic(hero, 'titan_blade')).toBe(hero);
     const poor = makeHero({ insightShards: 10 });
@@ -38,10 +38,10 @@ describe('forge shard unlocks', () => {
   });
 
   it('charges once for a class or skill and then only equips', () => {
-    const knight = unlockClass(makeHero({ insightShards: 60 }), 'knight');
+    const knight = unlockClass(makeHero({ insightShards: 200 }), 'knight');
     expect(knight).toMatchObject({ insightShards: 0, activeClassId: 'knight' });
     expect(unlockClass(unlockClass(knight, 'scholar'), 'knight').activeClassId).toBe('knight');
-    const nova = unlockSkill(makeHero({ insightShards: 45 }), 'nova');
+    const nova = unlockSkill(makeHero({ insightShards: 150 }), 'nova');
     expect(nova).toMatchObject({ insightShards: 0, activeSkillId: 'nova' });
   });
 });

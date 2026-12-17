@@ -1,26 +1,29 @@
-import { Timer } from 'lucide-react';
 import { summarizeRetention } from '../engine/fsrs';
+import { currentStreak } from '../engine/progression';
 import type { Messages } from '../i18n';
 import { DAILY_SHARD_CAP } from '../storage/persistence';
 import type { AppStorage } from '../types/settings';
+import { ChestStack } from './BattleSprites';
 import { Bar, Button, FIELD } from './ui';
 
 export function HomeView({
   t,
   data,
   deckId,
+  activeRush,
+  activeSiege,
   onDeck,
   onStart,
-  onForge,
-  onPomodoro,
+  onOpenChests,
 }: {
   t: Messages;
   data: AppStorage;
   deckId: string;
+  activeRush: boolean;
+  activeSiege: boolean;
   onDeck: (id: string) => void;
   onStart: (mode: 'rush' | 'siege') => void;
-  onForge: () => void;
-  onPomodoro: () => void;
+  onOpenChests: () => void;
 }) {
   const now = new Date();
   const cards = data.cards.filter((c) => deckId === 'all' || c.deckId === deckId);
@@ -28,16 +31,23 @@ export function HomeView({
   const problems = cards.filter((c) => c.cardType === 'problem');
   const { hero } = data;
   const modes = [
-    { id: 'rush', title: t.rushTitle, label: t.dueFlashcards, list: flashcards, empty: t.noFlashcards },
-    { id: 'siege', title: t.siegeTitle, label: t.dueProblems, list: problems, empty: t.noProblems },
+    { id: 'rush', title: t.rushTitle, label: t.dueFlashcards, list: flashcards, empty: t.noFlashcards, active: activeRush },
+    { id: 'siege', title: t.siegeTitle, label: t.dueProblems, list: problems, empty: t.noProblems, active: activeSiege },
   ] as const;
   const summaries = modes.map((mode) => summarizeRetention(mode.list, now));
 
   return (
     <div className="space-y-3 md:space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <p className="font-bold tabular-nums">{t.streak(currentStreak(hero, now))}</p>
+          <p className="text-sm text-fg-muted">{t.streakNote}</p>
+        </div>
+        <ChestStack count={hero.unopenedChests} label={t.openChests(hero.unopenedChests)} onOpen={onOpenChests} />
+      </div>
       <div className="space-y-1 md:space-y-2">
         <p className="tabular-nums">
-          {t.todayShards} {hero.dailyShardsEarned}/{DAILY_SHARD_CAP} ・ {t.reserveShards} {hero.reserveShards}
+          {t.todayShards} {hero.dailyShardsEarned}/{DAILY_SHARD_CAP}+{hero.reserveShards}
         </p>
         <Bar value={hero.dailyShardsEarned} max={DAILY_SHARD_CAP} label={t.todayShards} color="bg-shard" />
       </div>
@@ -68,24 +78,15 @@ export function HomeView({
               <Button
                 primary
                 className="mt-auto w-full sm:w-auto sm:self-start"
-                aria-label={`${mode.title} ${t.start}`}
-                disabled={mode.list.length === 0}
+                aria-label={`${mode.title} ${mode.active ? t.resumeBattle : t.start}`}
+                disabled={mode.list.length === 0 && !mode.active}
                 onClick={() => onStart(mode.id)}
               >
-                {t.start}
+                {mode.active ? t.resumeBattle : t.start}
               </Button>
             </section>
           );
         })}
-      </div>
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
-        <Button className="w-full sm:w-auto" onClick={onForge}>
-          {t.openForge}
-        </Button>
-        <Button className="w-full sm:w-auto" onClick={onPomodoro}>
-          <Timer aria-hidden className="size-4" />
-          {t.pomodoro.title}
-        </Button>
       </div>
     </div>
   );

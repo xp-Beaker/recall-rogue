@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addCards, createDeck, deleteCard, deleteDeck, updateCard } from '../engine/deck';
+import { addCards, collectTags, createDeck, deleteCard, deleteDeck, updateCard } from '../engine/deck';
 import { summarizeRetention } from '../engine/fsrs';
 import type { Messages } from '../i18n';
 import type { CardDraft, StudyCard } from '../types/card';
@@ -130,7 +130,7 @@ export function DecksView({
         })}
       </ul>
 
-      {editor && <CardEditorModal t={t} card={editor.card} onSave={save} onClose={() => setEditor(null)} />}
+      {editor && <CardEditorModal t={t} allTags={collectTags(data.cards)} card={editor.card} onSave={save} onClose={() => setEditor(null)} />}
       {dialog === 'ai' && <AIGeneratorModal t={t} data={data} onData={onData} onClose={() => setDialog(null)} />}
       {dialog === 'io' && (
         <ImportExportModal t={t} data={data} onData={onData} onRestore={onRestore} onClose={() => setDialog(null)} />

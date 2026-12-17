@@ -81,3 +81,35 @@ export function deleteDeck(data: AppStorage, deckId: string): AppStorage {
     cards: data.cards.filter((c) => c.deckId !== deckId),
   };
 }
+
+// 全カードのタグを重複なしで並べる
+export function collectTags(cards: readonly { tags: readonly string[] }[]): string[] {
+  return [...new Set(cards.flatMap((c) => c.tags))].sort((a, b) => a.localeCompare(b));
+}
+
+const splitTags = (input: string) => input.split(/\s+/).filter(Boolean);
+
+// 入力欄の末尾で打ちかけの文字列。空白で終わる、または既存タグと一致するなら打ちかけは無い
+function partialTag(input: string, allTags: readonly string[]): string {
+  if (/\s$/.test(input)) return '';
+  const last = splitTags(input).pop() ?? '';
+  return allTags.includes(last) ? '' : last;
+}
+
+// 打ちかけの文字列で絞った候補と、すでに入力欄にあるかどうか
+export function suggestTags(allTags: readonly string[], input: string): { tag: string; selected: boolean }[] {
+  const partial = partialTag(input, allTags).toLowerCase();
+  const current = new Set(splitTags(input));
+  return allTags
+    .filter((tag) => current.has(tag) || tag.toLowerCase().includes(partial))
+    .map((tag) => ({ tag, selected: current.has(tag) }));
+}
+
+// 候補を入力欄へ足す。打ちかけがその候補の一部なら置き換える
+export function addTag(allTags: readonly string[], input: string, tag: string): string {
+  const tags = splitTags(input);
+  if (tags.includes(tag)) return input;
+  const partial = partialTag(input, allTags).toLowerCase();
+  if (partial && tag.toLowerCase().includes(partial)) tags.pop();
+  return `${[...tags, tag].join(' ')} `;
+}

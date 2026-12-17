@@ -27,22 +27,29 @@ const SIEGE_BOSSES: LocalizedText[] = [
   { en: 'Golden Gatekeeper', ja: '黄金の門番' },
 ];
 
-// 雑魚の倍率はPLAN.mdに指定が無いため仮の値（Phase2のバランス調整対象）
-const MOB_RATIO = { hp: 0.4, atk: 0.7, gold: 0.15 };
+// 25問の間に次々と湧くので、1体あたりのGoldは小さくする
+const MOB_RATIO = { hp: 0.4, atk: 0.7, gold: 0.03 };
+// ボスは強化込みで約5問（合計30問前後で1ステージ）になるHPにする
+const BOSS_HP_MULT = 2.6;
 
-export function createRushWaves(stage: number): Enemy[] {
+// indexは何体目の雑魚か（0始まり）
+export function createRushMob(stage: number, index: number): Enemy {
   const boss = getRushBossStats(stage);
-  const mobs: Enemy[] = RUSH_MOBS.map((name, i) => ({
-    id: `rush-${stage}-mob-${i + 1}`,
-    name,
+  return {
+    id: `rush-${stage}-mob-${index + 1}`,
+    name: RUSH_MOBS[index % RUSH_MOBS.length]!,
     role: 'mob',
     stage,
     hp: Math.round(boss.hp * MOB_RATIO.hp),
     atk: Math.round(boss.atk * MOB_RATIO.atk),
     gold: Math.round(boss.gold * MOB_RATIO.gold),
-  }));
+  };
+}
+
+export function createRushBoss(stage: number): Enemy {
+  const boss = getRushBossStats(stage);
   const name = RUSH_BOSSES[(stage - 1) % RUSH_BOSSES.length]!;
-  return [...mobs, { id: `rush-${stage}-boss`, name, role: 'boss', stage, ...boss }];
+  return { id: `rush-${stage}-boss`, name, role: 'boss', stage, ...boss, hp: Math.round(boss.hp * BOSS_HP_MULT) };
 }
 
 export function createSiegeBoss(stage: number): Enemy {

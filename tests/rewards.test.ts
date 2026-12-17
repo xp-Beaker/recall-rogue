@@ -15,15 +15,24 @@ describe('flashcard rewards', () => {
       (['again', 'hard', 'good', 'easy'] as const).map((g) => reviewFlashcard(hero, c, g, now)),
     );
     for (const result of results) {
-      expect(result.reward).toEqual({ earned: 2, recovered: 0, xp: 5 });
+      expect(result.reward).toEqual({ earned: 1, recovered: 0, xp: 5 });
       expect(result.hero).toEqual(results[0]!.hero);
     }
   });
 
   it('keeps scheduling studied cards after the daily cap', () => {
-    const full = { ...hero, dailyShardsEarned: 30 };
+    const full = { ...hero, dailyShardsEarned: 100 };
     const result = reviewFlashcard(full, card, 'good', now);
     expect(result.reward).toEqual({ earned: 0, recovered: 0, xp: 5 });
     expect(result.card.fsrs.reps).toBe(1);
+  });
+});
+
+describe('daily shard cap', () => {
+  it('is reached after exactly 100 flashcards', () => {
+    let current = hero;
+    for (let i = 0; i < 99; i += 1) current = reviewFlashcard(current, card, 'good', now).hero;
+    expect(current.dailyShardsEarned).toBe(99);
+    expect(reviewFlashcard(current, card, 'good', now).hero.dailyShardsEarned).toBe(100);
   });
 });

@@ -11,7 +11,7 @@ export type BattleEvent =
   | { type: 'review'; cardId: string; grade: ReviewGrade; rewarded: boolean }
   | { type: 'gold'; amount: number }
   | { type: 'xp'; amount: number }
-  | { type: 'chest'; relicIds: string[] }
+  | { type: 'chest'; count: number }
   | { type: 'shards'; amount: number }
   | { type: 'stageCleared'; mode: 'rush' | 'siege'; stage: number }
   | { type: 'runEnded' };

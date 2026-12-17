@@ -216,6 +216,8 @@ function isHero(v: unknown, defaults: HeroState): boolean {
   return Object.entries(defaults).every(([key, expected]) => {
     const value = v[key];
     if (value === undefined) return true;
+    // 既定値がnullの項目（lastStudyDate）は文字列かnull
+    if (expected === null) return value === null || isString(value);
     if (Array.isArray(expected)) return isStrings(value);
     if (typeof expected === 'number') return isNumber(value);
     if (typeof expected === 'string') return isString(value);

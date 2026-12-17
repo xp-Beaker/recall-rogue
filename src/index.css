@@ -788,6 +788,24 @@ body:has(dialog[open]) {
   from { transform: translateY(-4px); }
   to { transform: translateY(4px); }
 }
+/* ヘッダーのLvリボン: 装備中キャラの1フレーム目。下端をそろえ、上の透明な余白を切る */
+.hero-face {
+  display: inline-block;
+  flex: none;
+  inline-size: 16px;
+  block-size: 22px;
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 400% auto;
+  image-rendering: pixelated;
+}
+.chest-icon {
+  display: block;
+  inline-size: 32px;
+  block-size: 32px;
+  background: url('/assets/sprites/chest.png') 0 0 / 300% 100% no-repeat;
+  image-rendering: pixelated;
+}
 .coin-icon {
   display: inline-block;
   vertical-align: middle;

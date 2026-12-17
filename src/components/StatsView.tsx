@@ -3,6 +3,7 @@ import { BURST_SKILLS, HERO_CLASSES } from '../data/classes';
 import { RELICS } from '../data/relics';
 import { summarizeRetention } from '../engine/fsrs';
 import { getHeroStats } from '../engine/heroStats';
+import { currentStreak } from '../engine/progression';
 import { formatNumber } from '../engine/scaling';
 import type { Messages } from '../i18n';
 import { DAILY_SHARD_CAP } from '../storage/persistence';
@@ -153,7 +154,8 @@ export function StatsView({ t, data }: { t: Messages; data: AppStorage }) {
         />
       </Section>
 
-      <Section title={t.stats.wellbeingTitle}>
+      <Section title={t.streak(currentStreak(hero, new Date()))}>
+        <p className="text-fg-muted">{t.streakNote}</p>
         <p className="text-fg-muted">{t.stats.wellbeingBody}</p>
       </Section>
     </div>

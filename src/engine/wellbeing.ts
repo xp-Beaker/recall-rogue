@@ -92,3 +92,10 @@ export function formatTimer(ms: number): string {
   const sec = totalSec % 60;
   return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
 }
+
+// 集中タイム中は、勉強以外の画面へ移れない
+const LOCKED_DURING_FOCUS: readonly string[] = ['forge', 'decks', 'stats'];
+
+export function isFocusLocked(s: PomodoroState, tab: string): boolean {
+  return s.running && s.phase === 'focus' && LOCKED_DURING_FOCUS.includes(tab);
+}

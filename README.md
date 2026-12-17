@@ -4,7 +4,7 @@
 
 RecallRogue is a browser-based roguelike RPG powered by **FSRS (Free Spaced Repetition Scheduler)** and **Google Gemini**. Built for **Ryze Hacks 2026** across all three hackathon themes: **AI in Education**, **Student Wellbeing and Productivity**, and **Accessible Education**.
 
-> **Live Demo:** *(Deployment URL will be added after Vercel deploy)*  
+> **Live Demo:** https://mhota2021-cloud.github.io/recall-rogue/  
 > **Asset Credits:** See [CREDITS.md](./CREDITS.md) (100% CC0 1.0 character/UI packs + custom backdrop)
 
 ---
@@ -15,7 +15,7 @@ Traditional flashcard apps (like Anki) are scientifically effective but feel lik
 
 RecallRogue flips the incentive:
 1. **Intrinsic fun over guilt:** Every card or problem you answer immediately triggers a hero attack in an endlessly scaling roguelike dungeon with stacking relics, forge upgrades, and boss chests.
-2. **Zero streak penalties:** Missing a day resets nothing. Unclaimed daily **Insight Shards** (30/day cap) accumulate at **100% into an Overflow Reserve** (up to 90 shards = 3 missed days) so returning after a break feels rewarding.
+2. **Zero streak penalties:** A streak counter is shown, but breaking it costs no progress. Unclaimed daily **Insight Shards** (100/day cap) accumulate at **100% into an Overflow Reserve** (up to 300 shards = 3 missed days) so returning after a break feels rewarding.
 3. **Incentive-compatible self-grading:** In self-graded cards, `Again`, `Hard`, `Good`, and `Easy` produce **identical combat damage and rewards**, and studying ahead of schedule gives the same reward as due cards. There is zero incentive to lie to the FSRS algorithm.
 
 ---
@@ -23,7 +23,7 @@ RecallRogue flips the incentive:
 ## Core Features
 
 ### 1. Two Distinct Study-Combat Modes
-- **Flashcard Rush (Turn-Based Tempo Battle):** Answer flashcards to strike enemies across 3 waves (2 mobs + 1 stage boss) with combo scaling, burst gauge skills (`Eureka`, `Aegis`, `Nova`), and relic triggers. Enemies only counter-attack if they survive your strike—take your time thinking without dying to idle timers.
+- **Flashcard Rush (Turn-Based Tempo Battle):** Answer flashcards to strike enemies through 25 answers' worth of mobs, then a stage boss (about 30 answers per stage), with combo scaling, burst gauge skills (`Eureka`, `Aegis`, `Nova`), and relic triggers. Enemies only counter-attack if they survive your strike—take your time thinking without dying to idle timers.
 - **Problem Raid (Endurance Boss Battle):** Your Hero HP acts as a continuous time limit across multiple deep problems (multiple-choice, short-answer, or self-graded with a built-in scratchpad). If HP hits 0, **Last Stand** lets you finish the current problem for full defeat rewards and chests (while requiring remaining HP to unlock the next stage).
 - **Infinite Inflating Stages & Forge Economy:** Stages 1–10 are tuned to be clearable in one run each when investing Gold into Weapon/Armor/Crit upgrades; Stage 11+ ramps up enemy scaling to reward farming earlier stages and stacking 12 rule-bending relics.
 
@@ -33,7 +33,7 @@ RecallRogue flips the incentive:
 - **No-Key Demo Mode:** Judges and students can test the full AI generation, hints, and explanations immediately with prepared sample decks—no API key required. When using your own Gemini API key, it stays strictly in `localStorage` and is excluded from JSON backups.
 
 ### 3. Student Wellbeing & Productivity
-- **No Streaks, No FOMO:** Daily capped rare currency (`Insight Shards`) with 100% Overflow Reserve up to 3 days.
+- **Streaks Without Penalties, No FOMO:** Daily capped rare currency (`Insight Shards`) with 100% Overflow Reserve up to 3 days.
 - **Opt-In Pomodoro Timer:** Built-in Focus/Break timer (`25/5 min` and `50/10 min` presets) with a compact top bar only while running.
 
 ### 4. Accessible Education

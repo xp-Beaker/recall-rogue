@@ -32,6 +32,9 @@ export interface HeroState {
   siegeClears: number;
   runsCompleted: number;
   lastActiveDate?: string;
+  unopenedChests: number; // まだ開けていないレリック宝箱
+  streakDays: number; // 連続学習日数（途切れてもペナルティなし）
+  lastStudyDate: string | null; // 最後に回答した日（YYYY-MM-DD）
 }
 
 export interface Enemy {

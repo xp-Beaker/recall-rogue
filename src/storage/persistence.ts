@@ -5,8 +5,8 @@ import { createStarterContent } from '../data/starterDecks';
 export const STORAGE_KEY = 'recall-rogue';
 export const BACKUP_KEY = 'recall-rogue:backup';
 export const SCHEMA_VERSION = 1;
-export const DAILY_SHARD_CAP = 30;
-export const RESERVE_SHARD_CAP = 90;
+export const DAILY_SHARD_CAP = 100;
+export const RESERVE_SHARD_CAP = 300;
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -51,6 +51,9 @@ export function createDefaultHero(today: string): HeroState {
     siegeClears: 0,
     runsCompleted: 0,
     lastActiveDate: today,
+    unopenedChests: 0,
+    streakDays: 0,
+    lastStudyDate: null,
   };
 }
 

@@ -17,7 +17,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`btn-bevel ${primary ? 'btn-primary' : ''} inline-flex min-h-[44px] items-center justify-center gap-2 text-center leading-tight disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`btn-bevel ${primary ? 'btn-primary' : ''} inline-flex min-h-[44px] items-center justify-center gap-2 text-center leading-tight disabled:cursor-default disabled:opacity-50 ${className}`}
       {...props}
     />
   );

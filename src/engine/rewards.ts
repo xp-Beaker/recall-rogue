@@ -3,8 +3,8 @@ import type { HeroState } from '../types/game';
 import { grantShards, type ShardGrant } from '../storage/persistence';
 import { reviewFsrs } from './fsrs';
 
-export const FLASHCARD_SHARDS = 2;
-export const SIEGE_DEFEAT_SHARDS = 10;
+export const FLASHCARD_SHARDS = 1;
+export const SIEGE_DEFEAT_SHARDS = 20;
 export const FLASHCARD_XP = 5;
 
 export interface FlashcardReward extends ShardGrant {

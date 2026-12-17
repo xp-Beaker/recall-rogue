@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityDrawer } from './components/AccessibilityDrawer';
 import { BottomNav } from './components/BottomNav';
+import { ChestOpenModal } from './components/ChestReward';
 import { DecksView } from './components/DecksView';
 import { DeepSiegeView } from './components/DeepSiegeView';
 import { FlashcardRushView } from './components/FlashcardRushView';
-import { ForgeModal } from './components/ForgeModal';
+import { ForgeView } from './components/ForgeModal';
 import { Header, type Tab } from './components/Header';
 import { HomeView } from './components/HomeView';
 import { StatsView } from './components/StatsView';
-import { PomodoroBar, PomodoroModal } from './components/WellbeingBanner';
+import { FocusLockModal, PomodoroBar, PomodoroModal } from './components/WellbeingBanner';
 import { localizeStarterContent } from './data/starterDecks';
 import { playSound, setMuted } from './engine/audio';
-import { applyBattleEvents, applyUpgrade } from './engine/progression';
+import { applyBattleEvents } from './engine/progression';
 import {
   createPomodoro,
+  isFocusLocked,
   resetPomodoro,
   setPomodoroPreset,
   switchPomodoroPhase,
@@ -52,11 +54,15 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home');
   const [deckId, setDeckId] = useState('all');
   const [autoStart, setAutoStart] = useState(false);
-  const [forgeOpen, setForgeOpen] = useState(false);
+  const [activeRuns, setActiveRuns] = useState<{ rush: boolean; siege: boolean }>({ rush: false, siege: false });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [pomodoroOpen, setPomodoroOpen] = useState(false);
   const [pomodoro, setPomodoro] = useState(() => createPomodoro());
+  const [chestOpen, setChestOpen] = useState(false);
+  // 集中タイム中に止められた移動。タイマーを止めたら実行する
+  const [blocked, setBlocked] = useState<(() => void) | null>(null);
   const { hero, language, accessibility } = data;
+  const focusing = pomodoro.running && pomodoro.phase === 'focus';
   const t = messages[language];
 
   useEffect(() => {
@@ -110,25 +116,46 @@ export default function App() {
     const now = new Date();
     setData((d) => applyBattleEvents(d, events, now));
   };
-  const openTab = (next: Tab, start = false) => {
+  // 勉強以外の画面を開いたまま集中を始めたら、ホームへ戻す
+  useEffect(() => {
+    if (focusing) setTab((current) => (isFocusLocked(pomodoro, current) ? 'home' : current));
+    else setBlocked(null);
+  }, [focusing]);
+
+  const guard = (dest: Tab, go: () => void) => {
+    if (isFocusLocked(pomodoro, dest)) setBlocked(() => go);
+    else go();
+  };
+  const moveTo = (next: Tab, start: boolean) => {
     setAutoStart(start);
+    if (next === 'rush' || next === 'siege') {
+      setActiveRuns((r) => (r[next] ? r : { ...r, [next]: true }));
+    }
     setTab(next);
   };
+  const openTab = (next: Tab, start = false) => guard(next, () => moveTo(next, start));
+  const closeRun = (mode: 'rush' | 'siege', dest: Tab) =>
+    guard(dest, () => {
+      setActiveRuns((r) => ({ ...r, [mode]: false }));
+      setTab(dest);
+    });
   // 復元したデータに切り替える。APIキーはこの端末のものを残す
   const restore = (next: AppStorage) => {
     level.current = next.hero.level;
     setDeckId('all');
     setData((d) => localizeStarterContent({ ...next, apiKey: d.apiKey }, next.language));
   };
+  // 戦闘の上に別の画面を開いている間は止める
+  const covered = drawerOpen || pomodoroOpen || chestOpen || blocked !== null;
   const battleProps = {
     t,
     data,
     // 削除したデッキが選ばれたままにならないようにする
     deckId: data.decks.some((d) => d.id === deckId) ? deckId : 'all',
-    suspended: drawerOpen,
     autoStart,
+    onOpenChests: () => setChestOpen(true),
     onEvents,
-    onForge: () => setForgeOpen(true),
+    onForge: () => openTab('forge'),
     onRest: () => openTab('home'),
   };
 
@@ -146,6 +173,8 @@ export default function App() {
         onToggleMute={() => updateSettings({ muted: !accessibility.muted })}
         onToggleTheme={() => updateSettings({ theme: accessibility.theme === 'dark' ? 'light' : 'dark' })}
         onAccessibility={() => setDrawerOpen(true)}
+        pomodoro={pomodoro}
+        onPomodoro={() => setPomodoroOpen(true)}
       />
       {/* 下部にボトムナビ＋セーフエリア分の余白を取り、最後のボタンや説明が隠れないようにする */}
       <main className="mx-auto max-w-3xl space-y-3 p-3 pb-24 sm:space-y-4 sm:p-4 md:pb-8">
@@ -158,7 +187,6 @@ export default function App() {
         t={t}
         state={pomodoro}
         onToggle={() => setPomodoro(togglePomodoro)}
-        onOpen={() => setPomodoroOpen(true)}
         onDismiss={() => setPomodoro((s) => ({ ...s, finishedPhase: null }))}
       />
 
@@ -167,22 +195,36 @@ export default function App() {
           t={t}
           data={data}
           deckId={battleProps.deckId}
+          activeRush={activeRuns.rush}
+          activeSiege={activeRuns.siege}
           onDeck={setDeckId}
           onStart={(mode) => openTab(mode, true)}
-          onForge={() => setForgeOpen(true)}
-          onPomodoro={() => setPomodoroOpen(true)}
+          onOpenChests={() => setChestOpen(true)}
         />
       )}
-      {tab === 'rush' && (
-        <FlashcardRushView {...battleProps} onStage={(s) => updateHero((h) => ({ ...h, selectedRushStage: s }))} />
+      {tab === 'forge' && <ForgeView t={t} language={language} hero={hero} onChange={updateHero} />}
+      {activeRuns.rush && (
+        <div hidden={tab !== 'rush'}>
+          <FlashcardRushView
+            {...battleProps}
+            suspended={covered || tab !== 'rush'}
+            onForge={() => closeRun('rush', 'forge')}
+            onRest={() => closeRun('rush', 'home')}
+            onStage={(s) => updateHero((h) => ({ ...h, selectedRushStage: s }))}
+          />
+        </div>
       )}
-      {tab === 'siege' && (
-        <DeepSiegeView
-          {...battleProps}
-          onStage={(s) => updateHero((h) => ({ ...h, selectedSiegeStage: s }))}
-          onUpgrade={(id) => updateHero((h) => applyUpgrade(h, id))}
-          onTimerSpeed={(speed) => updateSettings({ siegeTimerSpeed: speed })}
-        />
+      {activeRuns.siege && (
+        <div hidden={tab !== 'siege'}>
+          <DeepSiegeView
+            {...battleProps}
+            suspended={covered || tab !== 'siege'}
+            onForge={() => closeRun('siege', 'forge')}
+            onRest={() => closeRun('siege', 'home')}
+            onStage={(s) => updateHero((h) => ({ ...h, selectedSiegeStage: s }))}
+            onTimerSpeed={(speed) => updateSettings({ siegeTimerSpeed: speed })}
+          />
+        </div>
       )}
       {tab === 'decks' && <DecksView t={t} data={data} onData={setData} onRestore={restore} />}
       {tab === 'stats' && <StatsView t={t} data={data} />}
@@ -198,6 +240,27 @@ export default function App() {
           onClose={() => setPomodoroOpen(false)}
         />
       )}
+      {chestOpen && (
+        <ChestOpenModal
+          t={t}
+          language={language}
+          hero={hero}
+          onChange={updateHero}
+          onClose={() => setChestOpen(false)}
+        />
+      )}
+      {blocked && focusing && (
+        <FocusLockModal
+          t={t}
+          remainingMs={pomodoro.remainingMs}
+          onStop={() => {
+            setPomodoro(togglePomodoro);
+            setBlocked(null);
+            blocked();
+          }}
+          onClose={() => setBlocked(null)}
+        />
+      )}
       {drawerOpen && (
         <AccessibilityDrawer
           t={t}
@@ -206,16 +269,6 @@ export default function App() {
           onChange={updateSettings}
           onLanguage={changeLanguage}
           onClose={() => setDrawerOpen(false)}
-        />
-      )}
-
-      {forgeOpen && (
-        <ForgeModal
-          t={t}
-          language={language}
-          hero={hero}
-          onChange={updateHero}
-          onClose={() => setForgeOpen(false)}
         />
       )}
       </main>

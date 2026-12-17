@@ -8,6 +8,7 @@ import {
   switchPomodoroPhase,
   tickPomodoro,
   togglePomodoro,
+  isFocusLocked,
 } from '../src/engine/wellbeing';
 
 describe('pomodoro timer', () => {
@@ -38,5 +39,16 @@ describe('pomodoro timer', () => {
     expect(formatTimer(brk.remainingMs)).toBe('10:00');
     const ticked = tickPomodoro(togglePomodoro(brk), 30_000);
     expect(formatTimer(resetPomodoro(ticked).remainingMs)).toBe('10:00');
+  });
+});
+
+describe('focus lock', () => {
+  const focusing = togglePomodoro(createPomodoro());
+
+  it('blocks forge, decks and stats only while a focus session runs', () => {
+    for (const tab of ['forge', 'decks', 'stats']) expect(isFocusLocked(focusing, tab)).toBe(true);
+    for (const tab of ['home', 'rush', 'siege']) expect(isFocusLocked(focusing, tab)).toBe(false);
+    expect(isFocusLocked(createPomodoro(), 'forge')).toBe(false);
+    expect(isFocusLocked(togglePomodoro(switchPomodoroPhase(focusing, 'break')), 'forge')).toBe(false);
   });
 });

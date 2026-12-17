@@ -3,7 +3,6 @@ import { playSound } from '../engine/audio';
 import { isCorrectAnswer } from '../engine/answer';
 import { sortByPriority } from '../engine/fsrs';
 import { getHeroStats } from '../engine/heroStats';
-import { UPGRADE_VALUES } from '../engine/progression';
 import { shuffle } from '../engine/rng';
 import {
   createSiegeBattle,
@@ -12,14 +11,13 @@ import {
   PROBLEM_LOCK_MS,
   siegeReducer,
   type SiegeAction,
-  type UpgradeId,
 } from '../engine/siegeBattle';
 import type { Messages } from '../i18n';
 import type { BattleEvent } from '../types/battle';
 import type { ReviewGrade, StudyCard } from '../types/card';
 import type { AppStorage } from '../types/settings';
 import { AiHelp } from './AiHelp';
-import { Arena, PauseButton, useBattleFx } from './BattleSprites';
+import { Arena, ChestStack, PauseButton, useBattleFx } from './BattleSprites';
 import { ChestReward } from './ChestReward';
 import { useBattle, useReadAloud, useShortcuts } from './hooks';
 import { Button, ChoiceGrid, FIELD, Modal, StageSelect } from './ui';
@@ -39,10 +37,10 @@ interface Props {
   suspended: boolean;
   onStage: (stage: number) => void;
   onEvents: (events: BattleEvent[]) => void;
-  onUpgrade: (id: UpgradeId) => void;
   onTimerSpeed: (speed: 1 | 0.5) => void;
   onForge: () => void;
   onRest: () => void;
+  onOpenChests: () => void;
 }
 
 interface Run {
@@ -95,9 +93,9 @@ function SiegeBattle({
   cards,
   onStart,
   onEvents,
-  onUpgrade,
   onForge,
   onRest,
+  onOpenChests,
   suspended,
 }: Props & { run: Run; cards: StudyCard[]; onStart: (stage: number) => void }) {
   const { popups, anim, push } = useBattleFx();
@@ -127,7 +125,6 @@ function SiegeBattle({
   const [hintTurn, setHintTurn] = useState(-1);
   const [input, setInput] = useState({ turn: -1, text: '' });
   const [missed, setMissed] = useState<string | null>(null);
-  const [picked, setPicked] = useState<UpgradeId | null>(null);
 
   const card = data.cards.find((c) => c.id === state.queue[0]);
   const missedCard = data.cards.find((c) => c.id === missed);
@@ -156,7 +153,7 @@ function SiegeBattle({
   });
 
   useShortcuts((key) => {
-    if (over) return false;
+    if (suspended || over) return false;
     if (key === 'p') dispatch({ type: 'togglePause' });
     else if (state.paused || !card) return false;
     else if (key === ' ') dispatch({ type: 'reveal' });
@@ -181,7 +178,6 @@ function SiegeBattle({
     solving: '',
     lastStand: '',
   }[state.phase];
-  const needsUpgrade = state.phase === 'victory' && picked === null;
 
   return (
     <>
@@ -190,6 +186,13 @@ function SiegeBattle({
         anim={anim}
         hpLabel={t.hp}
         stageText={`${t.stage} ${state.stage}`}
+        chest={
+          <ChestStack
+            count={data.hero.unopenedChests}
+            label={t.openChests(data.hero.unopenedChests)}
+            onOpen={onOpenChests}
+          />
+        }
         pause={<PauseButton paused={state.paused} label={state.paused ? t.resume : t.pause} onToggle={() => dispatch({ type: 'togglePause' })} />}
         bottom={
           <>
@@ -373,50 +376,19 @@ function SiegeBattle({
               )}
             </div>
           )}
-          {state.phase !== 'defeat' && (
-            <ChestReward
-              t={t}
-              language={data.language}
-              drops={state.drops}
-              relicLevels={data.hero.relicLevels}
-              gold={state.goldEarned}
-            />
-          )}
-          {needsUpgrade ? (
-            <div className="mt-4 space-y-2">
-              <p className="text-center font-semibold">{t.chooseUpgrade}</p>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {state.upgradeOptions.map((id) => {
-                  const value = UPGRADE_VALUES[id];
-                  return (
-                    <Button
-                      key={id}
-                      onClick={() => {
-                        setPicked(id);
-                        onUpgrade(id);
-                        playSound('levelUp');
-                      }}
-                    >
-                      {t.upgrades[id]} +{value < 1 ? `${Math.round(value * 100)}%` : value}
-                    </Button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
-              {state.phase === 'victory' && (
-                <Button primary onClick={() => onStart(state.stage + 1)}>
-                  {t.nextStage}
-                </Button>
-              )}
-              <Button onClick={() => onStart(state.stage)}>
-                {state.phase === 'victory' ? t.repeatStage : t.retry}
+          {state.phase !== 'defeat' && <ChestReward t={t} chests={state.chests} gold={state.goldEarned} />}
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
+            {state.phase === 'victory' && (
+              <Button primary onClick={() => onStart(state.stage + 1)}>
+                {t.nextStage}
               </Button>
-              <Button onClick={onForge}>{t.openForge}</Button>
-              <Button onClick={onRest}>{t.rest}</Button>
-            </div>
-          )}
+            )}
+            <Button onClick={() => onStart(state.stage)}>
+              {state.phase === 'victory' ? t.repeatStage : t.retry}
+            </Button>
+            <Button onClick={onForge}>{t.openForge}</Button>
+            <Button onClick={onRest}>{t.rest}</Button>
+          </div>
         </Modal>
       )}
     </>

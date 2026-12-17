@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getHeroStats } from '../src/engine/heroStats';
-import { createSiegeBattle, siegeReducer, type SiegeAction, type SiegeState } from '../src/engine/siegeBattle';
+import { createSiegeBattle, getRemainingSeconds, siegeReducer, type SiegeAction, type SiegeState } from '../src/engine/siegeBattle';
 import { makeHero } from './helpers';
 
 const problems = ['a', 'b', 'c'].map((id) => ({ id, answerMode: 'self-grade' as const, difficultyTier: 1 as const }));
@@ -15,6 +15,7 @@ const start = (overrides = {}) =>
 const run = (state: SiegeState, ...actions: SiegeAction[]) => actions.reduce(siegeReducer, state);
 const solve: SiegeAction[] = [{ type: 'tick', dt: 1000 }, { type: 'reveal' }, { type: 'grade', grade: 'good' }];
 const drain: SiegeAction = { type: 'tick', dt: 600_000 };
+const solveTimes = (n: number) => Array.from({ length: n }, () => solve).flat();
 
 describe('deep siege', () => {
   it('locks each problem for one second', () => {
@@ -22,28 +23,33 @@ describe('deep siege', () => {
     expect(siegeReducer(s, { type: 'reveal' })).toBe(s);
   });
 
-  it('wins with HP left: unlock, upgrades, chest and shards', () => {
+  it('starts stage 1 with about 150 seconds for a level 1 hero', () => {
+    expect(getRemainingSeconds(start())).toBeCloseTo(150);
+  });
+
+  it('wins stage 1 with five tier-1 problems: unlock, chest and shards, no upgrade choice', () => {
     const first = run(start(), ...solve);
-    expect(first.bossHp).toBe(90);
-    expect(first.phase).toBe('solving');
-    const s = run(first, ...solve);
+    expect(first.bossHp).toBe(360);
+    const four = run(start(), ...solveTimes(4));
+    expect(four.phase).toBe('solving');
+    const s = run(four, ...solve);
     expect(s.phase).toBe('victory');
-    expect(s.upgradeOptions).toHaveLength(3);
+    expect(s.chests).toBe(1);
     expect(s.events.map((e) => e.type)).toEqual(
       ['review', 'gold', 'xp', 'shards', 'chest', 'stageCleared', 'runEnded'],
     );
+    expect(s).not.toHaveProperty('upgradeOptions');
   });
 
   it('enters Last Stand at 0 HP and kills without unlocking the stage', () => {
-    const low = { ...run(start(), ...solve), hp: 1 };
+    const low = { ...run(start(), ...solveTimes(4)), hp: 1 };
     const stand = run(low, drain);
     expect(stand.phase).toBe('lastStand');
     const s = run(stand, ...solve);
     expect(s.phase).toBe('lastStandKill');
-    expect(s.drops.length).toBeGreaterThan(0);
+    expect(s.chests).toBeGreaterThan(0);
     expect(s.goldEarned).toBe(150);
     expect(s.events.some((e) => e.type === 'stageCleared')).toBe(false);
-    expect(s.upgradeOptions).toEqual([]);
   });
 
   it('allows only one more problem in Last Stand', () => {
@@ -53,7 +59,7 @@ describe('deep siege', () => {
   });
 
   it('triples damage and doubles gold with Last Stand Brand', () => {
-    const s = run(start({ relicLevels: { last_stand_brand: 1 } }), drain, ...solve);
+    const s = run(start({ relicLevels: { last_stand_brand: 1 } }), ...solveTimes(2), drain, ...solve);
     expect(s.phase).toBe('lastStandKill');
     expect(s.goldEarned).toBe(300);
   });
