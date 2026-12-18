@@ -4,11 +4,16 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// OpenGame向けビルド（OPENGAME=1）は、iframe内の任意のパスで配信されるので相対パスにし、
+// オフライン用のService Workerを入れない（配信元のキャッシュや審査の環境と競合させない）
+const opengame = process.env.OPENGAME === '1';
+
 export default defineConfig({
-  base: process.env.VITE_BASE || '/',
+  base: opengame ? './' : process.env.VITE_BASE || '/',
   plugins: [
     react(),
     tailwindcss(),
+    !opengame &&
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {

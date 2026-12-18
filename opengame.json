@@ -1,0 +1,5 @@
+{
+  "title": "RecallRogue",
+  "tagline": "A pixel-art roguelike where every flashcard you answer is a sword strike.",
+  "description": "RecallRogue is a roguelike dungeon battler powered by spaced repetition. Every card you answer makes your hero strike: chain answers for combo damage, fill the burst gauge for skills, and beat a stage boss every 25 answers. Two modes: Flashcard Rush (turn-based tempo battles against mobs and bosses) and Problem Raid (your HP is the time limit across deeper multiple-choice problems against a gatekeeper). Spend gold in the Forge, open boss chests for 12 rule-bending relics, and push into endlessly scaling stages. Sample decks are built in, so you can play right away with only the keyboard: Space to flip, 1-4 to answer, U for a burst, P to pause. Bring your own decks with Anki CSV import, or paste notes to generate cards with Gemini (optional, your own key). Grading yourself never changes the damage, so there is no reason to cheat the scheduler."
+}
