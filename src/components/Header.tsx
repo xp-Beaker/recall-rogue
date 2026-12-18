@@ -156,7 +156,8 @@ export function Header({
       </div>
 
       {/* タブレット・PC（md以上）: 従来のフルHUD・切替ボタン・上部ナビ */}
-      <div className="mx-auto hidden max-w-3xl space-y-3 px-4 pt-4 md:block">
+      {/* 戦闘中は本文（App.tsxのmain）と同じくlgで横に広げ、左右の端をそろえる */}
+      <div className={`mx-auto hidden max-w-3xl space-y-3 px-4 pt-4 md:block ${tab === 'rush' || tab === 'siege' ? 'lg:max-w-7xl' : ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex items-center gap-2">
           <h1>

@@ -11,7 +11,7 @@ import type { BattleEvent } from '../types/battle';
 import type { ReviewGrade, StudyCard } from '../types/card';
 import type { AppStorage } from '../types/settings';
 import { AiHelp } from './AiHelp';
-import { Arena, ChestStack, PauseButton, useBattleFx } from './BattleSprites';
+import { Arena, BattleLayout, ChestStack, PauseButton, useBattleFx } from './BattleSprites';
 import { ChestReward } from './ChestReward';
 import { useBattle, useReadAloud, useShortcuts } from './hooks';
 import { Bar, Button, ChoiceGrid, FIELD, Modal, StageSelect } from './ui';
@@ -141,7 +141,8 @@ function RushBattle({
   });
 
   return (
-    <>
+    <BattleLayout
+      arena={
       <Arena
         popups={popups}
         anim={anim}
@@ -197,7 +198,8 @@ function RushBattle({
           stage: state.stage,
         }}
       />
-
+      }
+    >
       {/* 一時停止中も解説は読める。ただし今の問題と同じカードなら隠す */}
       {missed && (!state.paused || missed.id !== card?.id) && (
         <div className="space-y-2 rounded border border-gold p-3">
@@ -328,6 +330,6 @@ function RushBattle({
           </div>
         </Modal>
       )}
-    </>
+    </BattleLayout>
   );
 }

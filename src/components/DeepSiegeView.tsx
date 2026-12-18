@@ -17,7 +17,7 @@ import type { BattleEvent } from '../types/battle';
 import type { ReviewGrade, StudyCard } from '../types/card';
 import type { AppStorage } from '../types/settings';
 import { AiHelp } from './AiHelp';
-import { Arena, ChestStack, PauseButton, useBattleFx } from './BattleSprites';
+import { Arena, BattleLayout, ChestStack, PauseButton, useBattleFx } from './BattleSprites';
 import { ChestReward } from './ChestReward';
 import { useBattle, useReadAloud, useShortcuts } from './hooks';
 import { Button, ChoiceGrid, FIELD, Modal, StageSelect } from './ui';
@@ -180,7 +180,8 @@ function SiegeBattle({
   }[state.phase];
 
   return (
-    <>
+    <BattleLayout
+      arena={
       <Arena
         popups={popups}
         anim={anim}
@@ -219,7 +220,8 @@ function SiegeBattle({
           stage: state.stage,
         }}
       />
-
+      }
+    >
       {state.phase === 'lastStand' && (
         <div className="anim-pop rounded border-2 border-danger bg-surface p-3 text-center" role="alert">
           <p className="text-2xl font-black text-danger">⚔ {t.lastStandTitle}</p>
@@ -391,6 +393,6 @@ function SiegeBattle({
           </div>
         </Modal>
       )}
-    </>
+    </BattleLayout>
   );
 }

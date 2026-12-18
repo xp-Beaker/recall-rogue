@@ -288,6 +288,16 @@ export function PauseButton({ paused, label, onToggle }: { paused: boolean; labe
   );
 }
 
+// 戦闘画面の配置。PC（lg以上）はアリーナを左、問題を右に並べ、1画面で両方が見えるようにする
+export function BattleLayout({ arena, children }: { arena: ReactNode; children: ReactNode }) {
+  return (
+    <div className="space-y-3 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-4 lg:space-y-0">
+      <div className="lg:sticky lg:top-3">{arena}</div>
+      <div className="space-y-3">{children}</div>
+    </div>
+  );
+}
+
 // アリーナ上下の帯は羊皮紙
 const STRIP = 'parchment-panel relative z-10 flex flex-wrap items-center gap-2 px-3 py-1 md:px-5 md:py-2';
 

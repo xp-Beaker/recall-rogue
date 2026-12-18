@@ -765,6 +765,11 @@ body:has(dialog[open]) {
 @media (min-width: 48rem) and (min-height: 800px) {
   .sprite { --spx: 4; }
 }
+/* PCの2列配置ではアリーナが広くなるので、キャラと舞台を大きくする */
+@media (min-width: 64rem) {
+  .sprite { --spx: 5; }
+  .arena-stage { min-height: 20rem; }
+}
 .sprite-flip {
   transform: scaleX(-1);
 }

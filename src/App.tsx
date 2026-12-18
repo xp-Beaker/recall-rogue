@@ -177,7 +177,10 @@ export default function App() {
         onPomodoro={() => setPomodoroOpen(true)}
       />
       {/* 下部にボトムナビ＋セーフエリア分の余白を取り、最後のボタンや説明が隠れないようにする */}
-      <main className="mx-auto max-w-3xl space-y-3 p-3 pb-24 sm:space-y-4 sm:p-4 md:pb-8">
+      {/* 戦闘中はPCで横に広げ、アリーナと問題を左右に並べる（BattleLayout） */}
+      <main
+        className={`mx-auto max-w-3xl space-y-3 p-3 pb-24 sm:space-y-4 sm:p-4 md:pb-8 ${tab === 'rush' || tab === 'siege' ? 'lg:max-w-7xl' : ''}`}
+      >
       {saveFailed && (
         <p role="alert" className="rounded border border-danger p-3 text-danger">
           ⚠ {t.saveFailed}
